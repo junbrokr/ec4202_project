@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage:  tools/check.sh <adder> <N> [N ...]      (env NRAND; default 20000 if N<=8, else 5000)
+# usage:  tools/check.sh <adder> <N> [N ...]      (tb 기본 NRAND=2000, 과제 기준. env NRAND로만 변경)
 # PASS 줄이 있고 ERROR / WARNING / loop가 없어야 OK. 하나라도 실패하면 exit 1.
 export PATH="/c/iverilog/bin:$PATH"
 cd "$(dirname "$0")/.." || exit 1
@@ -8,8 +8,7 @@ d=$1; shift
 mkdir -p sim
 fail=0
 for n in "$@"; do
-  # 작은 N은 벡터를 늘려 사실상 전수검사, 큰 N은 속도 우선
-  if [ -n "$NRAND" ]; then NR=$NRAND; elif [ "$n" -le 8 ]; then NR=20000; else NR=5000; fi
+  NR=${NRAND:-2000}
   out=sim/${d}_$n.txt
   if iverilog -g2012 -s tb_adder -s meter -P tb_adder.N=$n -P tb_adder.NRAND=$NR -DADDER=$d \
        -o sim/${d}_$n.vvp lib/cells.v lib/fa.v tb/tb_adder.v src/adder/$d.v > $out 2>&1 \
