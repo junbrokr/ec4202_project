@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" font-family="Segoe UI,Helvetica,Arial,sans-serif"><rect width="100%" height="100%" fill="#fff"/>
+<text x="4" y="54" font-size="11" fill="#555">bitwise p,g</text>
+<text x="4" y="124" font-size="11" fill="#555">level 0 (d=1)</text>
+<text x="4" y="194" font-size="11" fill="#555">level 1 (d=2)</text>
+<text x="4" y="264" font-size="11" fill="#555">level 2 (d=4)</text>
+<text x="4" y="334" font-size="11" fill="#555">sum XOR</text>
+<text x="585.0" y="22" font-size="12" text-anchor="middle" fill="#333">bit 0</text>
+<text x="515.0" y="22" font-size="12" text-anchor="middle" fill="#333">bit 1</text>
+<text x="445.0" y="22" font-size="12" text-anchor="middle" fill="#333">bit 2</text>
+<text x="375.0" y="22" font-size="12" text-anchor="middle" fill="#333">bit 3</text>
+<text x="305.0" y="22" font-size="12" text-anchor="middle" fill="#333">bit 4</text>
+<text x="235.0" y="22" font-size="12" text-anchor="middle" fill="#333">bit 5</text>
+<text x="165.0" y="22" font-size="12" text-anchor="middle" fill="#333">bit 6</text>
+<text x="95.0" y="22" font-size="12" text-anchor="middle" fill="#333">bit 7</text>
+<line x1="585.0" y1="50" x2="585.0" y2="120" stroke="#bbb" stroke-width="2"/>
+<line x1="515.0" y1="50" x2="515.0" y2="120" stroke="#bbb" stroke-width="2"/>
+<line x1="585.0" y1="50" x2="515.0" y2="120" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="445.0" y1="50" x2="445.0" y2="120" stroke="#bbb" stroke-width="2"/>
+<line x1="515.0" y1="50" x2="445.0" y2="120" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="375.0" y1="50" x2="375.0" y2="120" stroke="#bbb" stroke-width="2"/>
+<line x1="445.0" y1="50" x2="375.0" y2="120" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="305.0" y1="50" x2="305.0" y2="120" stroke="#bbb" stroke-width="2"/>
+<line x1="375.0" y1="50" x2="305.0" y2="120" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="235.0" y1="50" x2="235.0" y2="120" stroke="#bbb" stroke-width="2"/>
+<line x1="305.0" y1="50" x2="235.0" y2="120" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="165.0" y1="50" x2="165.0" y2="120" stroke="#bbb" stroke-width="2"/>
+<line x1="235.0" y1="50" x2="165.0" y2="120" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="95.0" y1="50" x2="95.0" y2="120" stroke="#bbb" stroke-width="2"/>
+<line x1="165.0" y1="50" x2="95.0" y2="120" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="585.0" y1="120" x2="585.0" y2="190" stroke="#bbb" stroke-width="2"/>
+<line x1="515.0" y1="120" x2="515.0" y2="190" stroke="#bbb" stroke-width="2"/>
+<line x1="445.0" y1="120" x2="445.0" y2="190" stroke="#bbb" stroke-width="2"/>
+<line x1="585.0" y1="120" x2="445.0" y2="190" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="375.0" y1="120" x2="375.0" y2="190" stroke="#bbb" stroke-width="2"/>
+<line x1="515.0" y1="120" x2="375.0" y2="190" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="305.0" y1="120" x2="305.0" y2="190" stroke="#bbb" stroke-width="2"/>
+<line x1="445.0" y1="120" x2="305.0" y2="190" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="235.0" y1="120" x2="235.0" y2="190" stroke="#bbb" stroke-width="2"/>
+<line x1="375.0" y1="120" x2="235.0" y2="190" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="165.0" y1="120" x2="165.0" y2="190" stroke="#bbb" stroke-width="2"/>
+<line x1="305.0" y1="120" x2="165.0" y2="190" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="95.0" y1="120" x2="95.0" y2="190" stroke="#bbb" stroke-width="2"/>
+<line x1="235.0" y1="120" x2="95.0" y2="190" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="585.0" y1="190" x2="585.0" y2="260" stroke="#bbb" stroke-width="2"/>
+<line x1="515.0" y1="190" x2="515.0" y2="260" stroke="#bbb" stroke-width="2"/>
+<line x1="445.0" y1="190" x2="445.0" y2="260" stroke="#bbb" stroke-width="2"/>
+<line x1="375.0" y1="190" x2="375.0" y2="260" stroke="#bbb" stroke-width="2"/>
+<line x1="305.0" y1="190" x2="305.0" y2="260" stroke="#bbb" stroke-width="2"/>
+<line x1="585.0" y1="190" x2="305.0" y2="260" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="235.0" y1="190" x2="235.0" y2="260" stroke="#bbb" stroke-width="2"/>
+<line x1="515.0" y1="190" x2="235.0" y2="260" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="165.0" y1="190" x2="165.0" y2="260" stroke="#bbb" stroke-width="2"/>
+<line x1="445.0" y1="190" x2="165.0" y2="260" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="95.0" y1="190" x2="95.0" y2="260" stroke="#bbb" stroke-width="2"/>
+<line x1="375.0" y1="190" x2="95.0" y2="260" stroke="#2563eb" stroke-width="1.5"/>
+<line x1="585.0" y1="260" x2="585.0" y2="330" stroke="#bbb" stroke-width="2"/>
+<line x1="515.0" y1="260" x2="515.0" y2="330" stroke="#bbb" stroke-width="2"/>
+<line x1="445.0" y1="260" x2="445.0" y2="330" stroke="#bbb" stroke-width="2"/>
+<line x1="375.0" y1="260" x2="375.0" y2="330" stroke="#bbb" stroke-width="2"/>
+<line x1="305.0" y1="260" x2="305.0" y2="330" stroke="#bbb" stroke-width="2"/>
+<line x1="235.0" y1="260" x2="235.0" y2="330" stroke="#bbb" stroke-width="2"/>
+<line x1="165.0" y1="260" x2="165.0" y2="330" stroke="#bbb" stroke-width="2"/>
+<line x1="95.0" y1="260" x2="95.0" y2="330" stroke="#bbb" stroke-width="2"/>
+<rect x="576.0" y="41" width="18" height="18" fill="#e5e7eb" stroke="#555"/>
+<circle cx="585.0" cy="330" r="9" fill="#fde68a" stroke="#555"/>
+<rect x="506.0" y="41" width="18" height="18" fill="#e5e7eb" stroke="#555"/>
+<circle cx="515.0" cy="330" r="9" fill="#fde68a" stroke="#555"/>
+<rect x="436.0" y="41" width="18" height="18" fill="#e5e7eb" stroke="#555"/>
+<circle cx="445.0" cy="330" r="9" fill="#fde68a" stroke="#555"/>
+<rect x="366.0" y="41" width="18" height="18" fill="#e5e7eb" stroke="#555"/>
+<circle cx="375.0" cy="330" r="9" fill="#fde68a" stroke="#555"/>
+<rect x="296.0" y="41" width="18" height="18" fill="#e5e7eb" stroke="#555"/>
+<circle cx="305.0" cy="330" r="9" fill="#fde68a" stroke="#555"/>
+<rect x="226.0" y="41" width="18" height="18" fill="#e5e7eb" stroke="#555"/>
+<circle cx="235.0" cy="330" r="9" fill="#fde68a" stroke="#555"/>
+<rect x="156.0" y="41" width="18" height="18" fill="#e5e7eb" stroke="#555"/>
+<circle cx="165.0" cy="330" r="9" fill="#fde68a" stroke="#555"/>
+<rect x="86.0" y="41" width="18" height="18" fill="#e5e7eb" stroke="#555"/>
+<circle cx="95.0" cy="330" r="9" fill="#fde68a" stroke="#555"/>
+<circle cx="585.0" cy="120" r="4" fill="#bbb"/>
+<circle cx="515.0" cy="120" r="9" fill="#1e3a8a"/>
+<circle cx="445.0" cy="120" r="9" fill="#1e3a8a"/>
+<circle cx="375.0" cy="120" r="9" fill="#1e3a8a"/>
+<circle cx="305.0" cy="120" r="9" fill="#1e3a8a"/>
+<circle cx="235.0" cy="120" r="9" fill="#1e3a8a"/>
+<circle cx="165.0" cy="120" r="9" fill="#1e3a8a"/>
+<circle cx="95.0" cy="120" r="9" fill="#1e3a8a"/>
+<circle cx="585.0" cy="190" r="4" fill="#bbb"/>
+<circle cx="515.0" cy="190" r="4" fill="#bbb"/>
+<circle cx="445.0" cy="190" r="9" fill="#1e3a8a"/>
+<circle cx="375.0" cy="190" r="9" fill="#1e3a8a"/>
+<circle cx="305.0" cy="190" r="9" fill="#1e3a8a"/>
+<circle cx="235.0" cy="190" r="9" fill="#1e3a8a"/>
+<circle cx="165.0" cy="190" r="9" fill="#1e3a8a"/>
+<circle cx="95.0" cy="190" r="9" fill="#1e3a8a"/>
+<circle cx="585.0" cy="260" r="4" fill="#bbb"/>
+<circle cx="515.0" cy="260" r="4" fill="#bbb"/>
+<circle cx="445.0" cy="260" r="4" fill="#bbb"/>
+<circle cx="375.0" cy="260" r="4" fill="#bbb"/>
+<circle cx="305.0" cy="260" r="9" fill="#1e3a8a"/>
+<circle cx="235.0" cy="260" r="9" fill="#1e3a8a"/>
+<circle cx="165.0" cy="260" r="9" fill="#1e3a8a"/>
+<circle cx="95.0" cy="260" r="9" fill="#1e3a8a"/>
+<text x="320.0" y="388" font-size="12" text-anchor="middle" fill="#333">Kogge-Stone N=8: level l에서 bit i는 bit i-2^l과 결합 (●=black cell, 회색=통과)</text></svg>
