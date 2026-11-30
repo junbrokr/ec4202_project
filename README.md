@@ -37,10 +37,10 @@ Gate-level adder 10종을 구현하고 delay·area·energy를 비교하는 과�
 | 종류 | adder | 상태 |
 |---|---|---|
 | reference | `rca` | 제공됨 |
-| group | `skip` `cla` `csel` `cinc` | ⬜ |
-| prefix | `ks` | ✅ N=2~32 PASS |
-| prefix | `sk` `bk` | ⬜ |
-| prefix | `hc` `lf` `kn` | ⬜ |
+| group | `skip` `cla` `csel` `cinc` | ✅ N=16/32/64 PASS |
+| prefix | `ks` | ✅ N=2~17, 32, 64 PASS |
+| prefix | `sk` `bk` | ✅ N=16/32/64 PASS |
+| prefix | `hc` `lf` `kn` | ✅ N=16/32/64 PASS |
 
 ### Prefix adder 공통 구조
 - **bitwise:** $p_i = a_i \oplus b_i$, $g_i = a_i b_i$
@@ -61,14 +61,14 @@ Gate-level adder 10종을 구현하고 delay·area·energy를 비교하는 과�
 
 ## 할 일 (Task 1~9)
 1. [x] **환경:** Icarus Verilog 확인, `tools/check.sh` 작성
-2. [ ] **ks:** 구현 완료, N=64 확인 남음
-3. [ ] **sk, bk**
-4. [ ] **hc, lf, kn**
-5. [ ] **skip, csel**
-6. [ ] **cla, cinc**
-7. [ ] **sweep:** 10종 × N=16/32/64 결과 수집
+2. [x] **ks**
+3. [x] **sk, bk**
+4. [x] **hc, lf, kn**
+5. [x] **skip, csel**
+6. [x] **cla, cinc**
+7. [x] **sweep:** 10종 × N=16/32/64 결과 수집
    - `results/part1.csv`, 표, delay-vs-area 그래프
-8. [ ] **분석**
+8. [x] **분석** → [report/analysis_notes.md](report/analysis_notes.md)
    - static timing vs simulation delay (skip의 false path)
    - hand calculation 대조
    - 강의 slide 37 비교, 모델 한계

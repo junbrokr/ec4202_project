@@ -15,7 +15,7 @@
 - **static timing이 고른 경로** (`sim/skip_16.txt` critical path)
   - group마다 ripple 4단(MAJI+INV) → MUX2I의 `a` 입력(ripple carry-out) → INV → 다음 group ripple
   - 즉, carry가 모든 group 안을 전부 ripple로 통과한다고 가정
-  - $4 \times (5+7) + (5+9) = 62\tau$ 정도가 group마다 쌓여서 rca(190τ)보다도 느린 228τ
+  - group 하나당 $3 \times (5+7) + (5+3) + (5+9) = 58\tau$가 쌓여서 rca(190τ)보다도 느린 228τ
 - **이 경로는 실제로 활성화될 수 없음**
   - carry가 group 4 bit를 전부 ripple로 통과하려면 $p_0 = p_1 = p_2 = p_3 = 1$이어야 함
   - 그런데 그 경우 group $P = 1$ → mux는 `b`(skip 경로, $c_{g,k}$)를 고름
@@ -23,7 +23,7 @@
   - 결론: "group 안 ripple 전체 통과 + mux의 a 입력" 경로는 **false path**
 - **실제 최악 경로** (sim 130τ, 입력 `a=ffff b=0001 cin=0`)
   - bit 0에서 carry generate → group 0 안 ripple → group 1, 2의 skip mux → 마지막 group 안 ripple
-  - lecture slide 19의 $t_{skip}$ 식이 가정하는 경로와 같음
+  - lecture slide 18-19의 carry-skip delay 식이 가정하는 경로와 같음
 - **static timing 도구의 한계**
   - 논리값을 보지 않고 구조상 연결만 따라가서 최장 경로를 찾음
   - 실제 설계에서는 false path를 timing exception으로 지정해 제외함
@@ -77,7 +77,7 @@
 
 ### 3.2 Logic level, fanout → delay 순위
 
-| design | logic levels (prefix) | max fanout | $N$=64 static delay | 순위 |
+| design | logic levels | max fanout ($2^f + 1$) | $N$=64 static delay | 순위 |
 |---|---|---|---|---|
 | ks | $\log_2 N$ = 6 | 2 | 102 | 1 |
 | hc | $\log_2 N + 1$ = 7 | 2 | 110 | 2 |
@@ -85,11 +85,11 @@
 | lf | $\log_2 N + 1$ = 7 | $N/4 + 1$ | 152 | 4 |
 | bk | $2\log_2 N - 1$ = 11 | 2 | 163 | 5 |
 | sk | $\log_2 N$ = 6 | $N/2 + 1$ | 194 | 6 |
-| cla | group carry $N/4$ serial | 4 | 257 | 7 |
-| csel | $N/4$ mux serial | 9 | 286 | 8 |
-| cinc | $N/4 + 2$ | 4 | 294 | 9 |
-| rca | $N - 1$ | 1 | 766 | 10 |
-| skip | (static) false path | 2 | 924 | — (sim 298) |
+| cla | group carry $N/4$ serial | — | 257 | 7 |
+| csel | $N/4$ mux serial | — | 286 | 8 |
+| cinc | $N/4 + 2$ | — | 294 | 9 |
+| rca | $N - 1$ | — | 766 | 10 |
+| skip | $N/4 + 5$ | — | 924 | — (sim 298) |
 
 - slide 37 결론 "tree 기반이 빠르다"와 일치
   - prefix 6종이 group 4종보다 빠름, $N$이 클수록 격차 증가
@@ -100,7 +100,7 @@
 
 ### 3.3 Area · energy
 - area 순위($N$=64): rca < skip < cinc < bk < cla < lf < csel < sk = hc < ks = kn
-- energy는 area와 거의 같은 순서 (XOR2가 energy의 약 50%, 모든 design 공통)
+- energy는 area와 거의 같은 순서 (prefix adder는 XOR2가 energy의 약 50%)
 - trade-off 결론 (그래프 `results/delay_area_N*.png`)
   - Pareto front($N$=64): rca → cinc → bk → lf → hc → ks
   - hc: ks의 약 70% area로 delay는 8%만 증가 → 균형이 가장 좋음
