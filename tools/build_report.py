@@ -1,12 +1,13 @@
-# Build report/<name>.docx from the small markdown dialect in report/part1_report_<lang>.md.
-#   #, ##, ###   title / headings      @meta a | b    subtitle line
+# Build report/<name>.docx from the small markdown dialect in report/part1_report_<lang>.md,
+# styled like a LaTeX article (serif, centered title, numbered sections, booktabs tables, italic math).
+#   #, ##, ###   title / headings      @meta a | b | c   lines under the title
 #   ![cap](path|width_in)              figure + numbered caption
 #   @table cap + "| ..." rows          table (first row = header)
 #   @csv N cap                         results table from results/part1.csv
 # usage: python tools/build_report.py report/part1_report_en.md report/part1_report_en.docx
-import csv, re, sys, os
+import csv, re, sys, os, datetime
 from docx import Document
-from docx.shared import Pt, Inches, RGBColor
+from docx.shared import Pt, Inches
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.oxml.ns import qn
@@ -16,88 +17,127 @@ src, out = sys.argv[1], sys.argv[2]
 base = os.path.dirname(src)
 ko = "_ko" in src
 FIG, TAB = ("그림", "표") if ko else ("Figure", "Table")
-EA = "맑은 고딕"
+SERIF, EA, MONO = "Times New Roman", "바탕", "Courier New"
 
 doc = Document()
 sec = doc.sections[0]
 sec.page_width, sec.page_height = Inches(8.27), Inches(11.69)  # A4
-for m in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
-    setattr(sec, m, Inches(1))
+sec.left_margin = sec.right_margin = Inches(1.2)
+sec.top_margin, sec.bottom_margin = Inches(1.1), Inches(1.1)
+TEXT_W = 8.27 - 2.4
 
-def fonts(style_or_run, name="Calibri"):
-    style_or_run.font.name = name
-    rpr = style_or_run.element.get_or_add_rPr()
+def fonts(obj, name=SERIF):
+    obj.font.name = name
+    rpr = obj.element.get_or_add_rPr()
     rf = rpr.find(qn("w:rFonts"))
     if rf is None:
         rf = OxmlElement("w:rFonts"); rpr.append(rf)
     rf.set(qn("w:eastAsia"), EA)
+    for a in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):  # heading styles default to theme (sans) fonts
+        rf.attrib.pop(qn(a), None)
 
 st = doc.styles["Normal"]; fonts(st); st.font.size = Pt(11)
-st.paragraph_format.space_after = Pt(6); st.paragraph_format.line_spacing = 1.15
+pf = st.paragraph_format
+pf.space_before = Pt(0); pf.space_after = Pt(0); pf.line_spacing = 1.2
+pf.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 ppr = st.element.get_or_add_pPr()
-for tag in ("w:autoSpaceDE", "w:autoSpaceDN"):  # no extra gap between Korean and Latin ("group에서", not "group 에서")
+# autoSpace off: no extra gap between Korean and Latin ("group에서", not "group 에서").
+# (wordWrap off was tried: it also splits English words mid-word, so justify gaps are the lesser evil.)
+for tag in ("w:autoSpaceDE", "w:autoSpaceDN"):
     e = OxmlElement(tag); e.set(qn("w:val"), "0")
     sp = ppr.find(qn("w:spacing"))  # schema order: autoSpace* before spacing
     sp.addprevious(e) if sp is not None else ppr.append(e)
-for name, size, before in (("Title", 20, 0), ("Heading 1", 14, 16), ("Heading 2", 12, 10)):
-    s = doc.styles[name]; fonts(s); s.font.size = Pt(size); s.font.bold = True
-    s.font.color.rgb = RGBColor(0x1F, 0x2A, 0x44)
-    s.paragraph_format.space_before = Pt(before); s.paragraph_format.space_after = Pt(6)
-    s.paragraph_format.keep_with_next = True
+for name, size, before, after in (("Heading 1", 14, 18, 8), ("Heading 2", 12, 12, 6)):
+    s = doc.styles[name]; fonts(s); s.font.size = Pt(size); s.font.bold = True; s.font.italic = False
+    s.font.color.rgb = None
+    s.paragraph_format.space_before = Pt(before); s.paragraph_format.space_after = Pt(after)
+    s.paragraph_format.keep_with_next = True; s.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.LEFT
 
-# inline: `code`, x_{sub}, x_sub, x^(sup), x^sup, log2 -> log with subscript 2
-TOK = re.compile(r"(`[^`]+`|_\{[^}]+\}|_[A-Za-z0-9]+|\^\([^)]+\)|\^[A-Za-z0-9]+|(?<=log)2)")
+# page number, centered (LaTeX \pagestyle{plain})
+fp = sec.footer.paragraphs[0]; fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+for kind, text in (("begin", None), (None, "PAGE"), ("end", None)):
+    r = fp.add_run()
+    if kind:
+        e = OxmlElement("w:fldChar"); e.set(qn("w:fldCharType"), kind)
+    else:
+        e = OxmlElement("w:instrText"); e.set(qn("xml:space"), "preserve"); e.text = text
+    r._r.append(e)
+
+# inline tokens: `code`, sub/superscripts, log2, gh, and single-letter math variables (italic, LaTeX style)
+SKIP_EN = {"a", "A", "I"}  # English words, italic only when followed by _ / digit / " ="
+TOK = re.compile(r"(`[^`]+`|_\{[^}]+\}|_[A-Za-z0-9]+|\^\([^)]+\)|\^[A-Za-z0-9]+|(?<![A-Za-z])log2|(?<![A-Za-z])gh(?![A-Za-z])"
+                 r"|(?<![A-Za-z0-9_\[])[A-Za-z](?:\d+(?![\d.]))?(?![A-Za-z0-9\]]))")
+
 def add_runs(p, text, size=None, bold=False):
+    pos = 0
     for part in TOK.split(text):
+        pos += len(part)
         if not part:
             continue
+        runs = []
         if part.startswith("`"):
-            r = p.add_run(part[1:-1]); fonts(r, "Consolas"); r.font.size = Pt((size or 11) - 1)
+            r = p.add_run(part[1:-1]); fonts(r, MONO); r.font.size = Pt((size or 11) - 1); runs = [r]
         elif part.startswith("_"):
-            r = p.add_run(part[1:].strip("{}")); r.font.subscript = True
+            r = p.add_run(part[1:].strip("{}")); r.font.subscript = True; runs = [r]
         elif part.startswith("^"):
-            r = p.add_run(part[1:].strip("()") if part[1] == "(" else part[1:]); r.font.superscript = True
-        elif part == "2" and p.text.endswith("log"):
-            r = p.add_run("2"); r.font.subscript = True
+            r = p.add_run(part[2:-1] if part[1] == "(" else part[1:]); r.font.superscript = True
+            r.italic = part[1:].isalpha(); runs = [r]
+        elif part == "log2":
+            a = p.add_run("log"); b = p.add_run("2"); b.font.subscript = True; runs = [a, b]
+        elif part == "gh":
+            r = p.add_run("gh"); r.italic = True; runs = [r]
+        elif re.fullmatch(r"[A-Za-z]\d*", part):
+            rest = text[pos:]
+            if not ko and part in SKIP_EN and not re.match(r"\s*=|_", rest):
+                runs = [p.add_run(part)]
+            else:
+                r = p.add_run(part[0]); r.italic = True; runs = [r]
+                if len(part) > 1:
+                    s = p.add_run(part[1:]); s.font.subscript = True; runs.append(s)
         else:
-            r = p.add_run(part)
-        if size: r.font.size = Pt(size)
-        r.bold = bold
+            runs = [p.add_run(part)]
+        for r in runs:
+            if size: r.font.size = Pt(size)
+            if bold: r.bold = True
 
-def shade(cell, hex_):
-    tcpr = cell._tc.get_or_add_tcPr()
-    sh = OxmlElement("w:shd"); sh.set(qn("w:val"), "clear"); sh.set(qn("w:color"), "auto"); sh.set(qn("w:fill"), hex_)
-    tcpr.append(sh)
+def border(el, tag, sides):
+    b = OxmlElement(tag)
+    for side, sz in sides.items():
+        e = OxmlElement(f"w:{side}"); e.set(qn("w:val"), "single" if sz else "nil")
+        if sz: e.set(qn("w:sz"), str(sz)); e.set(qn("w:color"), "000000"); e.set(qn("w:space"), "0")
+        b.append(e)
+    el.append(b)
 
-def caption(text, n, kind):
+def caption(text, n, kind, above):
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_after = Pt(10)
-    if kind == TAB:
-        p.paragraph_format.keep_with_next = True; p.paragraph_format.space_after = Pt(4)
-    body = re.sub(r"^(Table|표) \d+\.\s*", "", text)
-    r = p.add_run(f"{kind} {n}. "); r.bold = True; r.font.size = Pt(9.5)
-    add_runs(p, body, size=9.5)
+    p.paragraph_format.space_before = Pt(4 if above else 6)
+    p.paragraph_format.space_after = Pt(6 if above else 14)
+    p.paragraph_format.keep_with_next = above
+    body = re.sub(r"^(Table|표|Figure|그림) \d+\.\s*", "", text).rstrip(".")
+    add_runs(p, f"{kind} {n}: " + body, size=10)
 
 def table(rows):
-    t = doc.add_table(rows=len(rows), cols=len(rows[0])); t.style = "Table Grid"
+    t = doc.add_table(rows=len(rows), cols=len(rows[0]))
     t.alignment = WD_TABLE_ALIGNMENT.CENTER; t.autofit = False
-    # column width ~ longest cell text, capped so one long column cannot squeeze the rest
+    tblpr = t._tbl.tblPr  # booktabs: top/bottom rules only, no verticals
+    border(tblpr, "w:tblBorders", {"top": 12, "left": 0, "bottom": 12, "right": 0, "insideH": 0, "insideV": 0})
     need = [min(max(len(r[j]) for r in rows), 40) + 4 for j in range(len(rows[0]))]
-    widths = [Inches(6.27 * n / sum(need)) for n in need]
+    widths = [Inches(TEXT_W * n / sum(need)) for n in need]
     for i, row in enumerate(rows):
         t.rows[i]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         for j, val in enumerate(row):
             c = t.cell(i, j); c.text = ""; c.width = widths[j]
-            p = c.paragraphs[0]; p.paragraph_format.space_after = Pt(0)
-            p.paragraph_format.keep_with_next = i < len(rows) - 1  # keep the table on one page
+            if i == 0:  # \midrule under the header
+                border(c._tc.get_or_add_tcPr(), "w:tcBorders", {"bottom": 6})
+            p = c.paragraphs[0]
+            p.paragraph_format.space_before = Pt(2); p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.keep_with_next = i < len(rows) - 1
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER
-            add_runs(p, val, size=9, bold=(i == 0))
-            if i == 0: shade(c, "E3E8F0")
-    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+            add_runs(p, val, size=10)
+    gap = doc.add_paragraph(); gap.paragraph_format.space_after = Pt(10)
 
 def csv_rows(n):
-    hdr = (["설계", "static delay (τ)", "sim delay (τ)", "cells", "area", "energy (C·VDD²)"] if ko else
-           ["design", "static delay (τ)", "sim delay (τ)", "cells", "area", "energy (C·VDD²)"])
+    hdr = ["설계" if ko else "design", "static delay (τ)", "sim delay (τ)", "cells", "area", "energy (C V_{DD}^2)"]
     rows = [hdr]
     for r in csv.DictReader(open(os.path.join(base, "../results/part1.csv"), encoding="utf8")):
         if r["N"] == n:
@@ -108,36 +148,55 @@ def csv_rows(n):
 
 lines = open(src, encoding="utf8").read().splitlines()
 nfig = ntab = 0
+indent_next = False  # LaTeX: no indent on the first paragraph after a heading/float
 i = 0
 while i < len(lines):
     ln = lines[i].rstrip()
     if not ln:
         pass
     elif ln.startswith("# "):
-        doc.add_paragraph(ln[2:], style="Title")
+        p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(36); p.paragraph_format.space_after = Pt(18)
+        r = p.add_run(ln[2:]); r.font.size = Pt(17)
     elif ln.startswith("@meta"):
-        p = doc.add_paragraph(); r = p.add_run(ln[6:].replace(" | ", "   ·   ")); r.font.size = Pt(11)
-        r.font.color.rgb = RGBColor(0x55, 0x5F, 0x6D)
-    elif ln.startswith("## "):
-        doc.add_paragraph(ln[3:], style="Heading 1")
-    elif ln.startswith("### "):
-        doc.add_paragraph(ln[4:], style="Heading 2")
+        for k, item in enumerate(ln[6:].split(" | ") + [datetime.date.today().strftime("%B %-d, %Y" if os.name != "nt" else "%B %#d, %Y")]):
+            p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.space_after = Pt(4 if k < 3 else 30)
+            r = p.add_run(item); r.font.size = Pt(12 if k == 0 else 11)
+        indent_next = False
+    elif ln.startswith("## ") or ln.startswith("### "):
+        lvl = 1 if ln.startswith("## ") else 2
+        head = ln[lvl + 2:]
+        m = re.match(r"^([\d.]+?)\.?\s+(.*)$", head)
+        p = doc.add_paragraph(style=f"Heading {lvl}")
+        if m:
+            p.add_run(m.group(1)); p.add_run(" ")
+            add_runs(p, m.group(2), bold=True)
+        else:
+            add_runs(p, head, bold=True)
+        indent_next = False
     elif ln.startswith("!["):
         m = re.match(r"!\[(.*)\]\((.+)\|([\d.]+)\)", ln)
-        p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER; p.paragraph_format.keep_with_next = True
+        p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(10); p.paragraph_format.keep_with_next = True
         p.add_run().add_picture(os.path.join(base, m.group(2)), width=Inches(float(m.group(3))))
-        nfig += 1; caption(m.group(1), nfig, FIG)
+        nfig += 1; caption(m.group(1), nfig, FIG, above=False)
+        indent_next = False
     elif ln.startswith("@table"):
-        ntab += 1; caption(ln[7:], ntab, TAB)
+        ntab += 1; caption(ln[7:], ntab, TAB, above=True)
         rows = []
         while i + 1 < len(lines) and lines[i + 1].startswith("|"):
             i += 1; rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
-        table(rows)
+        table(rows); indent_next = False
     elif ln.startswith("@csv"):
         _, n, cap = ln.split(" ", 2)
-        ntab += 1; caption(cap, ntab, TAB); table(csv_rows(n))
+        ntab += 1; caption(cap, ntab, TAB, above=True); table(csv_rows(n)); indent_next = False
     else:
-        add_runs(doc.add_paragraph(), ln)
+        p = doc.add_paragraph()
+        p.paragraph_format.space_after = Pt(4)
+        if indent_next:
+            p.paragraph_format.first_line_indent = Pt(16)
+        add_runs(p, ln); indent_next = True
     i += 1
 
 doc.save(out)

@@ -14,30 +14,30 @@ The rules limited what I could write. Only cells from `lib/cells.v` and the `fa`
 
 ### 2.1 Group adders
 
-The four group adders split the operands into 4-bit groups, so there are K = N/4 groups. They share one ripple bit: the sum is XOR2(p_i, c_i) and the carry out is MAJI followed by INV. Each bit computes p_i = a_i XOR b_i once, and the ripple bit takes that p_i as an input so the XOR is not built twice. The group propagate signal P = p0·p1·p2·p3 is one NOR2 of two NAND2 gates.
+The four group adders split the operands into 4-bit groups, so there are K = N/4 groups. They share one ripple bit: the sum is XOR2(p_i, c_i) and the carry out is MAJI followed by INV. Each bit computes p_i = a_i XOR b_i once, and the ripple bit takes that p_i as an input so the XOR is not built twice. The group propagate signal P = p0 p1 p2 p3 is one NOR2 of two NAND2 gates.
 
 In `skip`, each group ripples from its own carry-in, and a MUX2I chooses the group carry-out: the carry-in when P = 1, the ripple output when P = 0. MUX2I inverts, so an INV follows it. This is the structure in the file header and in lecture 13, slides 18 and 19.
 
-`cla` computes the group generate G = g3 + p3(g2 + p2(g1 + p1·g0)) with three AO21 cells (AOI21 plus INV) and then forms the next group carry as c_{k+1} = G + P·c_k with one more AO21. Only that last AO21 sits on the carry chain between groups. The sums still ripple inside each group, starting from c_k.
+`cla` computes the group generate G = g3 + p3(g2 + p2(g1 + p1 g0)) with three AO21 cells (AOI21 plus INV) and then forms the next group carry as c_{k+1} = G + P c_k with one more AO21. Only that last AO21 sits on the carry chain between groups. The sums still ripple inside each group, starting from c_k.
 
 `csel` ripples group 0 directly from cin. Every other group builds two ripple chains, one with carry-in 0 and one with carry-in 1, and MUX2I plus INV pairs select the four sums and the carry-out once the real group carry arrives. The chain between groups is therefore one mux per group.
 
-`cinc` builds a ripple prefix inside each group under the assumption that the carry-in is 0, which gives G(i:j) and P(i:j) for every bit. Groups after the first then add one gray cell per bit, G(i:0) = G(i:j) + P(i:j)·G(j−1:0). All gray cells in a group work in parallel, but each group needs the corrected carry of the group below it, so the increment still passes through the groups one at a time. Bit 0 folds cin into its generate with a MAJI.
+`cinc` builds a ripple prefix inside each group under the assumption that the carry-in is 0, which gives G(i:j) and P(i:j) for every bit. Groups after the first then add one gray cell per bit, G(i:0) = G(i:j) + P(i:j) G(j−1:0). All gray cells in a group work in parallel, but each group needs the corrected carry of the group below it, so the increment still passes through the groups one at a time. Bit 0 folds cin into its generate with a MAJI.
 
 ### 2.2 Prefix adders
 
-The six prefix adders share almost all of their code. The bitwise row makes p_i with an XOR2 and g_i with NAND2 plus INV. Bit 0 folds the carry-in in, G0 = maj(a0, b0, cin), so cin needs no separate cell row. A black cell computes G = G_hi + P_hi·G_lo with AOI21 plus INV and P = P_hi·P_lo with NAND2 plus INV. The last row forms s_i = p_i XOR G(i−1:0), with s_0 = p_0 XOR cin, and cout is G(N−1:0).
+The six prefix adders share almost all of their code. The bitwise row makes p_i with an XOR2 and g_i with NAND2 plus INV. Bit 0 folds the carry-in in, G0 = maj(a0, b0, cin), so cin needs no separate cell row. A black cell computes G = G_hi + P_hi G_lo with AOI21 plus INV and P = P_hi P_lo with NAND2 plus INV. The last row forms s_i = p_i XOR G(i−1:0), with s_0 = p_0 XOR cin, and cout is G(N−1:0).
 
 The only thing that differs between the six adders is which lower bit a node combines with at each level. In five of the adders that choice is a Verilog function `lo(l, i)` that returns the lower operand's index, or −1 when the node just passes its value down. A pass-through is an `assign`, which the rules allow because it only renames a wire. `ks`, written first, has the same rule inline as a test on i ≥ 2^l. With this layout a new topology meant writing one function and setting the number of levels. Table 1 lists the rule for each adder.
 
 @table Table 1. Prefix network rules. L = log2 N. "Combine cells" counts the AOI21 cells in the prefix network.
 | adder | levels | lower operand at level l | combine cells |
-| ks | L | i − 2^l, for every i ≥ 2^l | N·L − N + 1 |
-| sk | L | last bit of the lower half of each 2^(l+1) block | (N/2)·L |
+| ks | L | i − 2^l, for every i ≥ 2^l | N L − N + 1 |
+| sk | L | last bit of the lower half of each 2^(l+1) block | (N/2) L |
 | bk | 2L − 1 | up-sweep tree, then the mirrored down-sweep tree | 2N − 2 − L |
-| hc | L + 1 | Kogge-Stone on odd bits; even bits combine with i − 1 at the last level | (N/2)·L |
-| lf | L + 1 | Sklansky on odd bits; even bits combine with i − 1 at the last level | (N/4)·log2(N/2) + N − 1 |
-| kn | L | Kogge-Stone, except at the last level each pair of bits shares one lower operand | N·L − N + 1 |
+| hc | L + 1 | Kogge-Stone on odd bits; even bits combine with i − 1 at the last level | (N/2) L |
+| lf | L + 1 | Sklansky on odd bits; even bits combine with i − 1 at the last level | (N/4) log2(N/2) + N − 1 |
+| kn | L | Kogge-Stone, except at the last level each pair of bits shares one lower operand | N L − N + 1 |
 
 ![Kogge-Stone prefix network for N = 8. At level l, bit i combines with bit i − 2^l (dark circles); grey dots pass the value through.](fig/ks_tree.png|4.6)
 
@@ -83,7 +83,7 @@ The slowest vector the testbench found is a = ffff, b = 0001, cin = 0 at N = 16.
 
 The 130 τ figure is the largest delay observed over 2006 vectors, and the testbench measures it as one transition between consecutive vectors. It is not a proven bound. The hand count of the path above gives the same 130, 186 and 298 τ, so I am fairly confident it is the worst case, but no exhaustive search was run.
 
-Whether the static number ends up worse than `rca` depends on the structure. The file header asks for a mux that selects between the carry-in and the ripple output, and with that mux the false path is part of the netlist, so a structural timer will always report it. Writing the group carry as G + P·c would remove the false path, but that is a lookahead structure, and it is how `cla` is built here. In a real design flow the false path would be declared as a timing exception and dropped from analysis.
+Whether the static number ends up worse than `rca` depends on the structure. The file header asks for a mux that selects between the carry-in and the ripple output, and with that mux the false path is part of the netlist, so a structural timer will always report it. Writing the group carry as G + P c would remove the false path, but that is a lookahead structure, and it is how `cla` is built here. In a real design flow the false path would be declared as a timing exception and dropped from analysis.
 
 ## 6. Critical path and hand calculation
 
