@@ -4,11 +4,9 @@
 
 ## 1. Overview
 
-This report covers ten gate-level adders written in Verilog for Part 1: four group adders (carry-skip `skip`, carry-lookahead `cla`, carry-select `csel`, carry-increment `cinc`) and six prefix adders (Kogge-Stone `ks`, Sklansky `sk`, Brent-Kung `bk`, Han-Carlson `hc`, Ladner-Fischer `lf`, Knowles `kn`). The ripple-carry adder `rca` came with the kit, and I use it only as the baseline. Every design passed the testbench at N = 16, 32 and 64, and `ks` also passed at N = 2, 3, 4, 5, 7, 8, 12 and 17 because Part 2 reuses it as the final adder of the multiplier.
+This report covers ten gate-level adders written in Verilog for Part 1: four group adders (carry-skip `skip`, carry-lookahead `cla`, carry-select `csel`, carry-increment `cinc`) and six prefix adders (Kogge-Stone `ks`, Sklansky `sk`, Brent-Kung `bk`, Han-Carlson `hc`, Ladner-Fischer `lf`, Knowles `kn`). The ripple-carry adder `rca` came with the kit, and I use it only as the baseline.
 
 All numbers below come from the simulator that ships with the kit. Delay follows the logical effort model d = gh + p. Every cell is unit size, so its input capacitance is 3g and the effort delay reduces to gh = C_load / 3. In these units an INV input is 3, the b input of an AOI21 is 6, an XOR2 input is 12 and the output pin load is 12. The parasitic delays that show up on the critical paths are 1 for INV, 7/3 for AOI21 and 4 for MAJI, MUX2I and XOR2. Area is the sum of transistor widths. Energy is the sum over all nodes of (transitions / 2)(C_load + C_par), averaged over 2000 random operations.
-
-The rules limited what I could write. Only cells from `lib/cells.v` and the `fa` / `ha` modules in `lib/fa.v` may carry logic, and `assign` may only rename a wire or tie a constant. Each design takes a `parameter N` and builds its structure with `generate` loops. I did not modify anything in `lib/` or `tb/`.
 
 ## 2. Implementation
 
@@ -49,7 +47,7 @@ I ran the kit's testbench with its default settings: 6 directed vectors and 2000
 
 ![Header of the N = 16 log for each of the 11 designs, rendered from `sim/<design>_16.txt`.](fig/pass_N16.png|6.3)
 
-Two problems came up during development. The first versions of `skip` and `cla` drove the same carry wire from two places, the group mux and the ripple chain, and the simulator reported an undriven input. Giving each group its own local carry vector fixed it. The second problem was the width requirement for `ks`: Part 2 instantiates it with widths that are not powers of two, so I also ran it at N = 2, 3, 4, 5, 7, 8, 12 and 17. All of those passed.
+Part 2 instantiates `ks` with widths that are not powers of two, so I also ran it at N = 2, 3, 4, 5, 7, 8, 12 and 17. All of those passed.
 
 ## 4. Results
 
@@ -59,21 +57,19 @@ Tables 2 to 4 list the results for each width. "Static" is the worst path found 
 @csv 32 Table 3. Results at N = 32.
 @csv 64 Table 4. Results at N = 64.
 
-![Static delay against area, N = 16. The y axis is logarithmic.](../results/delay_area_N16.png|5.2)
-
-![Static delay against area, N = 32.](../results/delay_area_N32.png|5.2)
+![Static delay against area, N = 16. The y axis is logarithmic. Table 3 has the N = 32 data.](../results/delay_area_N16.png|5.2)
 
 ![Static delay against area, N = 64.](../results/delay_area_N64.png|5.2)
 
 Doubling N doubles the ripple-carry delay (190, 382, 766 τ) because the carry crosses every bit. The group adders grow roughly in proportion to the number of groups, N/4: `cla` goes from 109 to 158.33 to 257 τ. The prefix adders grow with log2 N, and `ks` adds about 19 τ per doubling (63.33, 81.67, 102 τ). At N = 64 the fastest prefix adder is 7.5 times faster than `rca`, while at N = 16 the gap is 3 times.
 
-Area and energy follow each other closely, because both scale with the number of cells and the capacitance they drive. At N = 64 the ordering by area is rca, skip, cinc, bk, cla, lf, csel, sk = hc, ks = kn. Using static delay, the designs that no other design beats on both area and delay are rca, cinc, bk, lf, hc and ks. `cla`, `csel`, `sk` and `kn` each lose to a neighbor on that curve. `skip` falls off the curve only because of its static number; with its observed delay of 298 τ it would sit between rca and cinc. `hc` gives the best balance in this model: it uses 69% of the area of `ks` (9057 against 13056) and is only 8% slower (110 against 102 τ).
+At N = 64, using static delay, the designs that no other design beats on both area and delay are rca, cinc, bk, lf, hc and ks. `cla`, `csel`, `sk` and `kn` each lose to a neighbor on that curve. `skip` falls off the curve only because of its static number; with its observed delay of 298 τ it would sit between rca and cinc. `hc` gives the best balance in this model: it uses 69% of the area of `ks` (9057 against 13056) and is only 8% slower (110 against 102 τ).
 
-Energy per operation ranks almost the same way as area. At N = 64 it runs from 1912.7 for `rca` to 4687.8 for `kn`, so the fastest adders spend about 2.4 times the energy of the ripple-carry adder on each addition. `sk` and `hc` have the same 898 cells and the same area, yet `hc` uses 4% less energy (3232.4 against 3376.7), and it also makes fewer output transitions per operation (419.6 against 438.6). `ks` and `kn` share cell count and area too, and their energies differ by 0.3%. Among the group adders the cell count at N = 64 is 336 for `skip`, 528 for `cla`, 562 for `cinc` and 571 for `csel`, against 256 for `rca`. `csel` pays for its duplicated ripple chains with the largest area of the four (8874) and the highest energy (3318.4), which is more than `hc` spends while `hc` is 2.6 times faster.
+Energy per operation ranks almost the same way as area, since both scale with the number of cells and the capacitance they drive. At N = 64 it runs from 1912.7 for `rca` to 4687.8 for `kn`, so the fastest adders spend about 2.4 times the energy of the ripple-carry adder on each addition. `sk` and `hc` have the same 898 cells and the same area, yet `hc` uses 4% less energy (3232.4 against 3376.7), and it also makes fewer output transitions per operation (419.6 against 438.6). Among the group adders the cell count at N = 64 is 336 for `skip`, 528 for `cla`, 562 for `cinc` and 571 for `csel`, against 256 for `rca`. `csel` pays for its duplicated ripple chains with the largest area of the four (8874) and the highest energy (3318.4), which is more than `hc` spends while `hc` is 2.6 times faster.
 
 ## 5. Static timing and simulation disagree for skip
 
-For `skip` the static timing report gives 228, 460 and 924 τ at N = 16, 32 and 64, while the testbench never observed more than 130, 186 and 298 τ. The static number is even worse than `rca` (190 τ at N = 16). The other ten designs agree within 0.01 τ, which is rounding.
+For `skip` the static timing report gives 228, 460 and 924 τ at N = 16, 32 and 64, while the testbench never observed more than 130, 186 and 298 τ. The static number is even worse than `rca` (190 τ at N = 16).
 
 The static report picks a path that runs through all four ripple bits of every group and enters each group mux at its ripple input. Each group on that path costs 3 × (5 + 7) for three MAJI and INV stages, 5 + 3 for the fourth stage, and 5 + 9 for the mux and its INV, which adds up to 58 τ. Three full groups plus a last group that ends on the 12-unit output pin give 3 × 58 + 54 = 228 τ, and the same arithmetic gives 7 × 58 + 54 = 460 and 15 × 58 + 54 = 924, matching the report.
 
@@ -134,8 +130,8 @@ The results agree with the slide's main point: tree adders are faster than group
 
 ## 8. Limits of the model
 
-Several effects that would change the ranking on a real chip are missing from this model. It has no wire capacitance, so the N/2 long wires in `ks` and the long fanout wires in `sk` cost nothing; this favors `ks` and `kn`. Every gate is unit size and there are no buffers, so a high-fanout node cannot be driven by a larger gate. Sizing the fanout nodes would shorten `sk` and `lf` considerably. The parasitic delay of a cell is the same for every input pin, so input ordering cannot help. The energy figure counts only switching energy, with glitches included through the transition count; short-circuit current and leakage are not modeled. There is no process, voltage or temperature variation. The static timer looks only at structure, so it cannot tell a false path from a real one, and that is why the `skip` numbers in Section 5 disagree.
+Several effects that would change the ranking on a real chip are missing from this model. It has no wire capacitance, so the N/2 long wires in `ks` and the long fanout wires in `sk` cost nothing; this favors `ks` and `kn`. Every gate is unit size and there are no buffers, so a high-fanout node cannot be driven by a larger gate. Sizing the fanout nodes would shorten `sk` and `lf` considerably. The parasitic delay of a cell is the same for every input pin, so input ordering cannot help. The energy figure counts only switching energy, with glitches included through the transition count; short-circuit current and leakage are not modeled. There is no process, voltage or temperature variation. The static timer cannot tell a false path from a real one (Section 5).
 
 ## 9. Summary
 
-All ten adders pass the default testbench at N = 16, 32 and 64, and `ks` also passes at every other width tried between 2 and 17. At N = 64, `ks` is the fastest at 102 τ and `hc` gives nearly the same delay (110 τ) with 69% of the area. The hand calculation of the `ks` path reproduces the reported 63.33 τ exactly, and the `sk` path shows that in a unit-size model Sklansky is limited by fanout, since it already has the minimum number of levels. The only disagreement between static timing and simulation is `skip`, where the static path is false; the observed worst case of 130 τ at N = 16 matches a hand count of the true path.
+All ten adders pass the default testbench at N = 16, 32 and 64. At N = 64, `ks` is the fastest at 102 τ and `hc` gives nearly the same delay (110 τ) with 69% of the area. The hand calculation of the `ks` path reproduces the reported 63.33 τ exactly, and the `sk` path shows that in a unit-size model Sklansky is limited by fanout, since it already has the minimum number of levels. The only disagreement between static timing and simulation is `skip`, where the static path is false; the observed worst case of 130 τ at N = 16 matches a hand count of the true path.

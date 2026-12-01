@@ -8,13 +8,11 @@ Part 1에서는 Verilog로 gate-level adder 10종을 구현했다. Group adder�
 
 Delay는 과제 simulator의 logical effort 모델 d = gh + p를 따른다. 모든 cell이 unit size이므로 입력 capacitance는 3g이고, h = C_{load}/(3g)를 대입하면 effort delay gh는 C_{load}/3이다. 이 모델에서 `INV`의 입력 capacitance는 3, `AOI21`의 `b` 입력은 6, `XOR2`의 입력과 output pin load는 각각 12다. Critical path에 등장하는 cell의 parasitic delay p는 `INV`가 1, `AOI21`이 7/3, `MAJI`와 `MUX2I`, `XOR2`가 각각 4다. Area는 transistor width의 합으로 계산한다. Energy는 각 node에서 (transition 수 / 2)(C_{load} + C_{par})를 계산해 더하고 random 연산 2000회의 평균을 낸다.
 
-논리 연산에는 `lib/cells.v`의 cell과 `lib/fa.v`의 `fa`, `ha`만 사용할 수 있다. `assign`은 기존 wire를 연결하거나 상수를 묶는 데만 썼다. 각 adder는 `parameter N`을 받아 `generate`에서 bit와 level에 필요한 cell을 배치한다. 과제 키트의 `lib/`와 `tb/`는 그대로 사용했다.
-
 ## 2. 구현
 
 ### 2.1 Group adder
 
-Group adder 4종은 입력을 4-bit씩 나누므로 group 수는 K = N/4다. `skip`, `cla`, `csel`은 같은 형태의 ripple bit를 각자 구현한다. 각 bit에서 propagate p_i = a_i XOR b_i를 한 번 계산해 ripple bit에 넘긴다. Ripple bit는 p_i와 carry c_i를 `XOR2`에 넣어 sum을 구하고, `MAJI` 뒤에 `INV`를 붙여 carry-out을 만든다. `csel`처럼 한 bit에 ripple chain 두 개를 두어도 두 chain이 같은 p_i를 쓴다. `skip`과 `cla`의 group propagate P = p_0 p_1 p_2 p_3는 `NAND2` 두 개의 출력을 `NOR2`에 연결해 구한다.
+Group adder 4종은 입력을 4-bit씩 나누므로 group 수는 K = N/4다. `skip`, `cla`, `csel`은 같은 형태의 ripple bit를 각자 구현한다. 각 bit에서 propagate p_i = a_i XOR b_i를 한 번 계산해 ripple bit에 넘긴다. Ripple bit는 p_i와 carry c_i를 `XOR2`에 넣어 sum을 구하고, `MAJI` 뒤에 `INV`를 붙여 carry-out을 만든다. `skip`과 `cla`의 group propagate P = p_0 p_1 p_2 p_3는 `NAND2` 두 개의 출력을 `NOR2`에 연결해 구한다.
 
 `skip`에서는 각 group의 carry-in에서 ripple을 시작한다. P = 1이면 group의 4개 bit가 모두 carry를 전달하므로 `MUX2I`가 carry-in을 고른다. P = 0이면 group 내부의 ripple carry-out을 고른다. `MUX2I`가 선택한 값을 반전하므로 뒤에 `INV`를 붙여 다음 group의 carry-in을 만든다. 이 연결은 `skip.v`의 파일 머리말과 13강 슬라이드 18, 19의 구조를 따른다.
 
@@ -45,11 +43,11 @@ Prefix adder 6종은 bit별 propagate와 generate를 만드는 단, prefix netwo
 
 ## 3. 기능 검증
 
-과제 testbench의 기본 설정으로 회로마다 directed vector 6개와 random vector 2000개를 넣었다. `tools/check.sh`는 각 로그에 `functional errors : 0 (PASS)`가 있는지, `ERROR`나 `WARNING`, combinational loop 메시지가 없는지 검사한다. `tools/sweep.sh`로 기준 회로를 포함한 11종을 N = 16, 32, 64에서 병렬로 실행했다. 총 33회가 모두 통과했다. 예를 들어 `ks`의 N = 16 로그에서 최대 delay를 낸 directed vector는 `a=ffff b=0000 cin=1`이다. 모든 bit의 propagate가 1이어서 `cin`의 변화가 `cout`까지 이어진다.
+과제 testbench의 기본 설정으로 회로마다 directed vector 6개와 random vector 2000개를 넣었다. `tools/check.sh`는 각 로그에 `functional errors : 0 (PASS)`가 있는지, `ERROR`나 `WARNING`, combinational loop 메시지가 없는지 검사한다. `tools/sweep.sh`로 기준 회로를 포함한 11종을 N = 16, 32, 64에서 병렬로 실행했다. 총 33회가 모두 통과했다.
 
 ![N = 16에서 회로 11종을 검증한 결과. 각 `sim/<design>_16.txt` 로그의 첫 부분을 모았다.](fig/pass_N16.png|6.3)
 
-`skip`과 `cla`의 초기 구현에서는 group 경계의 carry와 group 내부 ripple의 끝을 같은 wire에 연결했다. 두 곳에서 같은 wire를 구동하자 simulator가 undriven input을 보고했다. Group마다 local carry vector를 두어 내부 ripple을 group 경계의 carry와 분리했다. Part 2의 multiplier는 `ks`를 final adder로 쓰고 2의 거듭제곱이 아닌 폭에서도 인스턴스화한다. 그래서 N = 2, 3, 4, 5, 7, 8, 12, 17을 따로 시험했고 모두 통과했다.
+Part 2의 multiplier는 `ks`를 final adder로 쓰고 2의 거듭제곱이 아닌 폭에서도 인스턴스화한다. 그래서 N = 2, 3, 4, 5, 7, 8, 12, 17을 따로 시험했고 모두 통과했다.
 
 ## 4. 측정 결과
 
@@ -59,17 +57,15 @@ Prefix adder 6종은 bit별 propagate와 generate를 만드는 단, prefix netwo
 @csv 32 표 3. N = 32의 측정 결과
 @csv 64 표 4. N = 64의 측정 결과
 
-![N = 16의 area와 static delay. 세로축은 로그 눈금이다.](../results/delay_area_N16.png|5.2)
-
-![N = 32의 area와 static delay](../results/delay_area_N32.png|5.2)
+![N = 16의 area와 static delay. 세로축은 로그 눈금이다. N = 32 결과는 표 3에 있다.](../results/delay_area_N16.png|5.2)
 
 ![N = 64의 area와 static delay](../results/delay_area_N64.png|5.2)
 
 N = 16, 32, 64에서 `rca`의 static delay는 190, 382, 766 τ다. Carry가 bit마다 순서대로 넘어가므로 폭이 두 배가 될 때 delay도 거의 두 배가 된다. Group adder의 delay는 대체로 직렬로 연결한 group 수 N/4를 따라 증가한다. `cla`에서는 109, 158.33, 257 τ로 늘었다. Prefix adder는 폭을 두 배로 늘릴 때 prefix level 수가 한 단씩 늘어 delay 증가 폭이 작다. `ks`의 static delay는 63.33, 81.67, 102 τ로 폭이 두 배가 될 때마다 약 19 τ씩 늘었다. `rca`의 delay를 그 폭에서 가장 빠른 `ks`의 delay로 나누면 N = 16에서는 약 3배, N = 64에서는 약 7.5배다.
 
-N = 64에서 area는 `rca`가 가장 작고 `skip`, `cinc`, `bk`, `cla`, `lf`, `csel` 순으로 늘어난다. 그다음은 area가 같은 `sk`와 `hc`이고, `ks`와 `kn`이 같은 값으로 가장 크다. Area와 static delay를 동시에 줄일 수 있는 다른 회로가 없는 설계는 `rca`, `cinc`, `bk`, `lf`, `hc`, `ks`다. `cla`와 `csel`은 둘 다 `bk`보다 area가 크면서 느리다. `sk`와 `kn`은 각각 같은 area의 `hc`와 `ks`보다 느리다. `skip`은 static delay를 기준으로 하면 `rca`보다 area가 크고 delay도 길다. 관측값 298 τ를 쓰면 area와 delay 모두에서 `rca`와 `cinc` 사이에 놓인다. `hc`는 area 9057로 `ks`의 13056 중 약 69%를 쓰며, delay는 110 τ로 `ks`의 102 τ보다 약 8% 길다. Delay를 이 정도까지 허용할 수 있다면 `hc`를 택해 area를 줄일 수 있다.
+N = 64에서 area와 static delay를 동시에 줄일 수 있는 다른 회로가 없는 설계는 `rca`, `cinc`, `bk`, `lf`, `hc`, `ks`다. `cla`와 `csel`은 둘 다 `bk`보다 area가 크면서 느리다. `sk`와 `kn`은 각각 같은 area의 `hc`와 `ks`보다 느리다. `skip`은 static delay를 기준으로 하면 `rca`보다 area가 크고 delay도 길다. 관측값 298 τ를 쓰면 area와 delay 모두에서 `rca`와 `cinc` 사이에 놓인다. `hc`는 area 9057로 `ks`의 13056 중 약 69%를 쓰며, delay는 110 τ로 `ks`의 102 τ보다 약 8% 길다. Delay를 이 정도까지 허용할 수 있다면 `hc`를 택해 area를 줄일 수 있다.
 
-Area와 energy의 순서는 대체로 비슷하다. Cell 수와 각 cell이 구동하는 capacitance가 두 지표에 함께 영향을 주기 때문이다. N = 64에서 연산당 energy는 `rca`의 1912.7부터 `kn`의 4687.8 C V_{DD}^2까지 분포한다. `ks`와 `kn`은 한 번 덧셈할 때 `rca`의 약 2.4배에 해당하는 energy를 쓴다. `sk`와 `hc`는 cell 수가 898개로 같고 area도 같지만, 연산당 output transition은 `sk`가 438.6회이고 `hc`가 419.6회다. Energy도 각각 3376.7과 3232.4 C V_{DD}^2로 `hc`가 약 4% 적게 쓴다. Cell 수와 area가 같은 `ks`와 `kn`의 energy 차이는 약 0.3%다.
+Area와 energy의 순서는 대체로 비슷하다. Cell 수와 각 cell이 구동하는 capacitance가 두 지표에 함께 영향을 주기 때문이다. N = 64에서 연산당 energy는 `rca`의 1912.7부터 `kn`의 4687.8 C V_{DD}^2까지 분포한다. `ks`와 `kn`은 한 번 덧셈할 때 `rca`의 약 2.4배에 해당하는 energy를 쓴다. `sk`와 `hc`는 cell 수가 898개로 같고 area도 같지만, 연산당 output transition은 `sk`가 438.6회이고 `hc`가 419.6회다. Energy도 각각 3376.7과 3232.4 C V_{DD}^2로 `hc`가 약 4% 적게 쓴다.
 
 같은 폭에서 group adder의 cell 수는 `skip`이 336개, `cla`가 528개, `cinc`가 562개, `csel`이 571개다. `rca`는 256개를 쓴다. `csel`은 group 0 이후에 ripple chain 두 개를 배치하므로 group adder 가운데 area가 8874로 가장 크고 energy도 3318.4 C V_{DD}^2로 가장 높다. `hc`는 이보다 적은 energy를 쓰고, `csel`의 static delay 286 τ는 `hc`의 110 τ의 2.6배다.
 
@@ -130,7 +126,7 @@ N = 16에서 `ks`의 critical path는 입력 `a[0]`에서 출발한다. Bit 0의
 | `rca` | N − 1 | | 766 |
 | `skip` | N/4 + 5 | | 924 (sim 298) |
 
-N = 64에서 prefix adder 6종은 모두 group adder 4종보다 빠르다. 폭이 커질수록 group 사이에 직렬로 거치는 단계가 prefix level보다 빠르게 늘어나므로 두 계열의 delay 차이도 커진다. 같은 prefix 계열 안에서는 level 수가 같아도 delay가 다르다. `sk`와 `ks`는 모두 6 level이지만, `sk`에서는 한 node의 출력을 block의 상위 절반이 함께 받아 부하가 커진다. 표 7의 fanout은 prefix 구조의 level별 연결을 기준으로 한 값이다. 실제 gate 부하를 구할 때는 6절의 G_0처럼 pass-through가 같은 wire로 이어 주는 여러 level의 입력도 함께 센다.
+N = 64에서 prefix adder 6종은 모두 group adder 4종보다 빠르다. 폭이 커질수록 group 사이에 직렬로 거치는 단계가 prefix level보다 빠르게 늘어나므로 두 계열의 delay 차이도 커진다. 같은 prefix 계열 안에서는 level 수가 같아도 delay가 다르다. `sk`와 `ks`는 모두 6 level이지만, `sk`에서는 한 node의 출력을 block의 상위 절반이 함께 받아 부하가 커진다.
 
 `kn`은 마지막 level에서 인접한 bit 쌍이 lower operand를 공유해 lateral fanout이 2로 늘어난다. `ks`와 level 수와 결합 cell 수가 같아도 이 부하 때문에 N = 64에서 delay가 118 τ로 `ks`의 102 τ보다 길다. `kn`의 배선 track 수는 구조상 `ks`의 약 절반이지만, 현재 모델은 배선 비용을 계산하지 않으므로 그 차이가 측정 결과에 드러나지 않는다.
 
@@ -138,8 +134,8 @@ N = 64에서 prefix adder 6종은 모두 group adder 4종보다 빠르다. 폭�
 
 이 모델은 배선 capacitance를 계산하지 않는다. `ks`의 N/2개 배선 track이나 `sk`의 긴 fanout 배선에서 생기는 부하가 빠져 있어 `ks`와 `kn`의 delay를 실제 chip과 직접 비교하기 어렵다. Cell은 모두 unit size이고 buffer도 두지 않았다. 실제로 `sk`와 `lf`에서 fanout이 큰 node에 buffer를 넣거나 driver 크기를 키우면 delay가 줄 수 있다. Parasitic delay는 cell마다 고정값이므로 입력 pin을 바꿔 연결해도 이 모델의 p는 그대로다.
 
-Energy는 switching 성분만 계산하며 glitch는 transition 수에 포함한다. Short-circuit current와 leakage는 계산에서 빠진다. 공정, 전압, 온도 변화도 반영하지 않는다. Static timing은 구조상의 연결만 따라가므로 `skip`처럼 mux 선택 조건에 따라 막히는 경로도 delay에 포함한다. 그래서 배선이나 gate 크기를 바꿀 수 있는 실제 설계에서는 area와 delay의 순서가 달라질 수 있다.
+Energy는 switching 성분만 계산하며 glitch는 transition 수에 포함한다. Short-circuit current와 leakage는 계산에서 빠진다. 공정, 전압, 온도 변화도 반영하지 않는다. Static timing은 false path를 구분하지 못한다(5절).
 
 ## 9. 정리
 
-구현한 10종은 N = 16, 32, 64에서 기본 testbench를 통과했다. `ks`는 폭 2부터 17 사이에서 추가로 시험한 값에서도 통과했다. N = 64에서는 `ks`의 102 τ가 가장 짧았고, `hc`는 그 area의 약 69%로 110 τ를 기록했다. `ks`의 N = 16 경로는 손계산으로 63.33 τ를 재현했다. `sk`의 N = 64 경로는 level 수가 최소여도 큰 fanout을 한 `INV`가 맡으면 delay가 길어질 수 있음을 보여 준다. `skip`에서는 static timer가 mux의 false path를 포함했다. Testbench에서 N = 16의 최대값 130 τ를 기록한 입력 전이는 실제로 이어지는 carry 경로의 손계산과 일치했다.
+구현한 10종은 N = 16, 32, 64에서 기본 testbench를 통과했다. N = 64에서는 `ks`의 102 τ가 가장 짧았고, `hc`는 그 area의 약 69%로 110 τ를 기록했다. `ks`의 N = 16 경로는 손계산으로 63.33 τ를 재현했다. `sk`의 N = 64 경로는 level 수가 최소여도 큰 fanout을 한 `INV`가 맡으면 delay가 길어질 수 있음을 보여 준다. `skip`에서는 static timer가 mux의 false path를 포함했다. Testbench에서 N = 16의 최대값 130 τ를 기록한 입력 전이는 실제로 이어지는 carry 경로의 손계산과 일치했다.
