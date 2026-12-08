@@ -45,7 +45,7 @@ Prefix adder 6종은 bit별 propagate와 generate를 만드는 단, prefix netwo
 
 과제 testbench의 기본 설정으로 회로마다 directed vector 6개와 random vector 2000개를 넣었다. `tools/check.sh`는 각 로그에 `functional errors : 0 (PASS)`가 있는지, `ERROR`나 `WARNING`, combinational loop 메시지가 없는지 검사한다. `tools/sweep.sh`로 기준 회로를 포함한 11종을 N = 16, 32, 64에서 병렬로 실행했다. 총 33회가 모두 통과했다.
 
-![회로 11종을 `run.bat <design> 16`으로 실행한 터미널 화면. critical path 목록 위까지 잘랐다.](fig/pass_N16.png|6.3)
+![회로 11종을 `run.bat <design> 16`으로 실행한 터미널 화면. critical path 목록 위까지 잘랐다.](fig/pass_N16.png|5.6)
 
 Part 2의 multiplier는 `ks`를 final adder로 쓰고 2의 거듭제곱이 아닌 폭에서도 인스턴스화한다. 그래서 N = 2, 3, 4, 5, 7, 8, 12, 17을 따로 시험했고 모두 통과했다.
 

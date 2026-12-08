@@ -45,7 +45,7 @@ I counted the AOI21 cells in each netlist and compared them with the formulas in
 
 I ran the kit's testbench with its default settings: 6 directed vectors and 2000 random vectors per run. A run counts as passing only when the log prints `functional errors : 0 (PASS)` and shows no ERROR, WARNING or combinational loop. The script `tools/check.sh` runs one design over several widths and checks all three conditions, and `tools/sweep.sh` runs the full set of 11 designs at N = 16, 32 and 64 in parallel. All 33 runs passed. Figure 2 shows the terminal output of each N = 16 run.
 
-![Terminal output of `run.bat <design> 16` for the 11 designs, cropped above the critical-path listing.](fig/pass_N16.png|6.3)
+![Terminal output of `run.bat <design> 16` for the 11 designs, cropped above the critical-path listing.](fig/pass_N16.png|5.6)
 
 Part 2 instantiates `ks` with widths that are not powers of two, so I also ran it at N = 2, 3, 4, 5, 7, 8, 12 and 17. All of those passed.
 

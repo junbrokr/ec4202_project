@@ -148,7 +148,6 @@ def csv_rows(n):
 
 lines = open(src, encoding="utf8").read().splitlines()
 nfig = ntab = 0
-indent_next = False  # LaTeX: no indent on the first paragraph after a heading/float
 i = 0
 while i < len(lines):
     ln = lines[i].rstrip()
@@ -163,7 +162,6 @@ while i < len(lines):
             p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_after = Pt(4 if k < 3 else 30)
             r = p.add_run(item); r.font.size = Pt(12 if k == 0 else 11)
-        indent_next = False
     elif ln.startswith("## ") or ln.startswith("### "):
         lvl = 1 if ln.startswith("## ") else 2
         head = ln[lvl + 2:]
@@ -174,29 +172,27 @@ while i < len(lines):
             add_runs(p, m.group(2), bold=True)
         else:
             add_runs(p, head, bold=True)
-        indent_next = False
     elif ln.startswith("!["):
         m = re.match(r"!\[(.*)\]\((.+)\|([\d.]+)\)", ln)
         p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_before = Pt(10); p.paragraph_format.keep_with_next = True
         p.add_run().add_picture(os.path.join(base, m.group(2)), width=Inches(float(m.group(3))))
         nfig += 1; caption(m.group(1), nfig, FIG, above=False)
-        indent_next = False
     elif ln.startswith("@table"):
         ntab += 1; caption(ln[7:], ntab, TAB, above=True)
         rows = []
         while i + 1 < len(lines) and lines[i + 1].startswith("|"):
             i += 1; rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
-        table(rows); indent_next = False
+        table(rows)
     elif ln.startswith("@csv"):
         _, n, cap = ln.split(" ", 2)
-        ntab += 1; caption(cap, ntab, TAB, above=True); table(csv_rows(n)); indent_next = False
+        ntab += 1; caption(cap, ntab, TAB, above=True); table(csv_rows(n))
     else:
         p = doc.add_paragraph()
         p.paragraph_format.space_after = Pt(4)
-        if indent_next:
-            p.paragraph_format.first_line_indent = Pt(16)
-        add_runs(p, ln); indent_next = True
+        p.paragraph_format.first_line_indent = Pt(16)
+        p.paragraph_format.keep_together = True  # move a paragraph whole instead of splitting it across pages
+        add_runs(p, ln)
     i += 1
 
 doc.save(out)
