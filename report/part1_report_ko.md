@@ -1,6 +1,6 @@
 # EC4202 Term Project Part 1. Gate-Level Adder 설계와 비교
 
-@meta Junhyung Park | EC4202 Digital Integrated Circuits | Part 1 보고서
+@meta 20225077 Junhyung Park | EC4202 Digital Integrated Circuits | Part 1 보고서
 
 ## 1. 개요
 
@@ -57,7 +57,9 @@ Part 2의 multiplier는 `ks`를 final adder로 쓰고 2의 거듭제곱이 아�
 @csv 32 표 3. N = 32의 측정 결과
 @csv 64 표 4. N = 64의 측정 결과
 
-![N = 16의 area와 static delay. 세로축은 로그 눈금이다. N = 32 결과는 표 3에 있다.](../results/delay_area_N16.png|5.2)
+![N = 16의 area와 static delay. 세로축은 로그 눈금이다.](../results/delay_area_N16.png|5.2)
+
+![N = 32의 area와 static delay](../results/delay_area_N32.png|5.2)
 
 ![N = 64의 area와 static delay](../results/delay_area_N64.png|5.2)
 

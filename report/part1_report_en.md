@@ -1,6 +1,6 @@
 # EC4202 Term Project Part 1: Gate-Level Adders
 
-@meta Junhyung Park | EC4202 Digital Integrated Circuits | Part 1 report
+@meta 20225077 Junhyung Park | EC4202 Digital Integrated Circuits | Part 1 report
 
 ## 1. Overview
 
@@ -57,7 +57,9 @@ Tables 2 to 4 list the results for each width. "Static" is the worst path found 
 @csv 32 Table 3. Results at N = 32.
 @csv 64 Table 4. Results at N = 64.
 
-![Static delay against area, N = 16. The y axis is logarithmic. Table 3 has the N = 32 data.](../results/delay_area_N16.png|5.2)
+![Static delay against area, N = 16. The y axis is logarithmic.](../results/delay_area_N16.png|5.2)
+
+![Static delay against area, N = 32.](../results/delay_area_N32.png|5.2)
 
 ![Static delay against area, N = 64.](../results/delay_area_N64.png|5.2)
 

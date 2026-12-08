@@ -1,22 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 930 120" font-family="Segoe UI,Helvetica,Arial,sans-serif"><rect width="100%" height="100%" fill="#fff"/>
-<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#555"/></marker></defs>
-<rect x="30" y="30" width="150" height="60" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
-<text x="105.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111">1 환경</text>
-<text x="105.0" y="76" font-size="12" text-anchor="middle" fill="#444">check.sh</text>
-<rect x="210" y="30" width="150" height="60" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
-<text x="285.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111">2-6 구현</text>
-<text x="285.0" y="76" font-size="12" text-anchor="middle" fill="#444">10 adders</text>
-<line x1="182" y1="60" x2="207" y2="60" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="390" y="30" width="150" height="60" rx="10" fill="#f3f4f6" stroke="#2563eb" stroke-width="1.5"/>
-<text x="465.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111">7 sweep</text>
-<text x="465.0" y="76" font-size="12" text-anchor="middle" fill="#444">N=16/32/64</text>
-<line x1="362" y1="60" x2="387" y2="60" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="570" y="30" width="150" height="60" rx="10" fill="#f3f4f6" stroke="#2563eb" stroke-width="1.5"/>
-<text x="645.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111">8 분석</text>
-<text x="645.0" y="76" font-size="12" text-anchor="middle" fill="#444">static vs sim</text>
-<line x1="542" y1="60" x2="567" y2="60" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="750" y="30" width="150" height="60" rx="10" fill="#f3f4f6" stroke="#2563eb" stroke-width="1.5"/>
-<text x="825.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111">9 보고서</text>
-<text x="825.0" y="76" font-size="12" text-anchor="middle" fill="#444">PDF + zip</text>
-<line x1="722" y1="60" x2="747" y2="60" stroke="#555" stroke-width="1.5" marker-end="url(#a)"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 930 120" font-family="Segoe UI,Helvetica,Arial,sans-serif"><rect width="100%" height="100%" fill="#fff"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#6b7280"/></marker></defs>
+<rect x="30" y="30" width="150" height="64" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+<text x="105.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111827">1 환경</text>
+<text x="105.0" y="78" font-size="13" text-anchor="middle" fill="#374151">check.sh</text>
+<text x="168" y="50" font-size="12" font-weight="700" text-anchor="end" fill="#15803d">완료</text>
+<rect x="210" y="30" width="150" height="64" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+<text x="285.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111827">2-6 구현</text>
+<text x="285.0" y="78" font-size="13" text-anchor="middle" fill="#374151">adder 10종</text>
+<text x="348" y="50" font-size="12" font-weight="700" text-anchor="end" fill="#15803d">완료</text>
+<line x1="182" y1="62" x2="207" y2="62" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="390" y="30" width="150" height="64" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+<text x="465.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111827">7 sweep</text>
+<text x="465.0" y="78" font-size="13" text-anchor="middle" fill="#374151">N = 16/32/64</text>
+<text x="528" y="50" font-size="12" font-weight="700" text-anchor="end" fill="#15803d">완료</text>
+<line x1="362" y1="62" x2="387" y2="62" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="570" y="30" width="150" height="64" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+<text x="645.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111827">8 분석</text>
+<text x="645.0" y="78" font-size="13" text-anchor="middle" fill="#374151">static vs sim</text>
+<text x="708" y="50" font-size="12" font-weight="700" text-anchor="end" fill="#15803d">완료</text>
+<line x1="542" y1="62" x2="567" y2="62" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="750" y="30" width="150" height="64" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+<text x="825.0" y="56" font-size="15" font-weight="600" text-anchor="middle" fill="#111827">9 보고서</text>
+<text x="825.0" y="78" font-size="13" text-anchor="middle" fill="#374151">PDF + src.zip</text>
+<text x="888" y="50" font-size="12" font-weight="700" text-anchor="end" fill="#15803d">완료</text>
+<line x1="722" y1="62" x2="747" y2="62" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a)"/>
 </svg>

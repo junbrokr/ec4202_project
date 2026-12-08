@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 280" font-family="Segoe UI,Helvetica,Arial,sans-serif"><rect width="100%" height="100%" fill="#fff"/><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#6b7280"/></marker></defs>
+<rect x="20" y="95" width="150" height="90" rx="10" fill="#f9fafb" stroke="#6b7280" stroke-width="1.5"/>
+<text x="95.0" y="121" font-size="15" font-weight="600" text-anchor="middle" fill="#111827">입력</text>
+<text x="95.0" y="143" font-size="13" text-anchor="middle" fill="#374151">a, b: N bit</text>
+<text x="95.0" y="162" font-size="13" text-anchor="middle" fill="#374151">cin: 1 bit</text>
+<line x1="172" y1="140" x2="208" y2="140" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="210" y="20" width="400" height="240" rx="10" fill="#f9fafb" stroke="#6b7280" stroke-width="1.5"/>
+<text x="410.0" y="46" font-size="15" font-weight="600" text-anchor="middle" fill="#111827">내가 만든 adder netlist (Verilog)</text>
+<text x="410.0" y="68" font-size="13" text-anchor="middle" fill="#374151">lib/cells.v의 cell만 연결: INV, NAND2, AOI21, XOR2, MAJI, MUX2I …</text>
+<rect x="230" y="90" width="175" height="75" rx="10" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+<text x="317.5" y="116" font-size="14" font-weight="600" text-anchor="middle" fill="#111827">group adder 4종</text>
+<text x="317.5" y="138" font-size="13" text-anchor="middle" fill="#374151">skip  cla  csel  cinc</text>
+<rect x="415" y="90" width="175" height="75" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="502.5" y="116" font-size="14" font-weight="600" text-anchor="middle" fill="#111827">prefix adder 6종</text>
+<text x="502.5" y="138" font-size="13" text-anchor="middle" fill="#374151">ks  sk  bk  hc  lf  kn</text>
+<rect x="230" y="175" width="360" height="65" rx="10" fill="#f9fafb" stroke="#4b5563" stroke-width="1.5"/>
+<text x="410.0" y="201" font-size="14" font-weight="600" text-anchor="middle" fill="#111827">기준: ripple-carry rca (제공됨)</text>
+<text x="410.0" y="223" font-size="13" text-anchor="middle" fill="#374151">N = 16, 32, 64에서 같은 testbench로 비교</text>
+<line x1="612" y1="140" x2="648" y2="140" stroke="#6b7280" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="650" y="20" width="320" height="240" rx="10" fill="#f9fafb" stroke="#6b7280" stroke-width="1.5"/>
+<text x="810.0" y="46" font-size="15" font-weight="600" text-anchor="middle" fill="#111827">kit simulator 측정</text>
+<text x="668" y="78" font-size="14" font-weight="600" fill="#111827">기능</text>
+<text x="740" y="78" font-size="13" fill="#374151">random 2000 + directed 6 → PASS</text>
+<text x="668" y="126" font-size="14" font-weight="600" fill="#111827">delay</text>
+<text x="740" y="126" font-size="13" fill="#374151">logical effort d = gh + p  [τ]</text>
+<text x="668" y="174" font-size="14" font-weight="600" fill="#111827">area</text>
+<text x="740" y="174" font-size="13" fill="#374151">transistor width 합</text>
+<text x="668" y="222" font-size="14" font-weight="600" fill="#111827">energy</text>
+<text x="740" y="222" font-size="13" fill="#374151">연산당 switching  [C V²]</text>
+</svg>
