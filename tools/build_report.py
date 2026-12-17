@@ -65,7 +65,7 @@ for kind, text in (("begin", None), (None, "PAGE"), ("end", None)):
 
 # inline tokens: `code`, sub/superscripts, log2, gh, and single-letter math variables (italic, LaTeX style)
 SKIP_EN = {"a", "A", "I"}  # English words, italic only when followed by _ / digit / " ="
-TOK = re.compile(r"(`[^`]+`|_\{[^}]+\}|_[A-Za-z0-9]+|\^\([^)]+\)|\^[A-Za-z0-9]+|(?<![A-Za-z])log2|(?<![A-Za-z])gh(?![A-Za-z])"
+TOK = re.compile(r"(`[^`]+`|_\{[^}]+\}|_[A-Za-z0-9]+|\^\{(?:[^{}]|\{[^}]*\})+\}|\^\([^)]+\)|\^[A-Za-z0-9]+|(?<![A-Za-z])log2|(?<![A-Za-z])gh(?![A-Za-z])"
                  r"|(?<![A-Za-z0-9_\[])[A-Za-z](?:\d+(?![\d.]))?(?![A-Za-z0-9\]]))")
 
 def add_runs(p, text, size=None, bold=False):
@@ -79,6 +79,12 @@ def add_runs(p, text, size=None, bold=False):
             r = p.add_run(part[1:-1]); fonts(r, MONO); r.font.size = Pt((size or 11) - 1); runs = [r]
         elif part.startswith("_"):
             r = p.add_run(part[1:].strip("{}")); r.font.subscript = True; runs = [r]
+        elif part.startswith("^{"):  # ^{N+2}, ^{q_i}: subscripts inside become smaller superscript text
+            for k, seg in enumerate(re.split(r"_\{?([^}_\s]+)\}?", part[2:-1])):
+                if seg:
+                    r = p.add_run(seg); r.font.superscript = True
+                    if k % 2: r.font.size = Pt((size or 11) - 3)
+                    runs.append(r)
         elif part.startswith("^"):
             r = p.add_run(part[2:-1] if part[1] == "(" else part[1:]); r.font.superscript = True
             r.italic = part[1:].isalpha(); runs = [r]
@@ -121,7 +127,9 @@ def table(rows):
     t.alignment = WD_TABLE_ALIGNMENT.CENTER; t.autofit = False
     tblpr = t._tbl.tblPr  # booktabs: top/bottom rules only, no verticals
     border(tblpr, "w:tblBorders", {"top": 12, "left": 0, "bottom": 12, "right": 0, "insideH": 0, "insideV": 0})
-    need = [min(max(len(r[j]) for r in rows), 40) + 4 for j in range(len(rows[0]))]
+    # monospace code and Hangul are wider than serif Latin text
+    ln = lambda v: len(v) * 1.5 if v.startswith("`") and v.endswith("`") else sum(2 if ord(ch) >= 0x1100 else 1 for ch in v)
+    need = [min(max(ln(r[j]) for r in rows), 40) + 4 for j in range(len(rows[0]))]
     widths = [Inches(TEXT_W * n / sum(need)) for n in need]
     for i, row in enumerate(rows):
         t.rows[i]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
@@ -133,7 +141,7 @@ def table(rows):
             p.paragraph_format.space_before = Pt(2); p.paragraph_format.space_after = Pt(2)
             p.paragraph_format.keep_with_next = i < len(rows) - 1
             p.alignment = WD_ALIGN_PARAGRAPH.LEFT if j == 0 else WD_ALIGN_PARAGRAPH.CENTER
-            add_runs(p, val, size=10)
+            add_runs(p, val, size=10 if len(rows[0]) < 9 else 9)
     gap = doc.add_paragraph(); gap.paragraph_format.space_after = Pt(10)
 
 def csv_rows(n):
