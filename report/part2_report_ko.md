@@ -66,14 +66,14 @@ Row i의 pp_j는 weight 3i + j에 놓이고, row i − 1의 NEG는 weight 3i −
 
 회로마다 `tools/check.sh`로 testbench를 실행했다. 판정 기준은 `functional errors : 0 (PASS)`가 있고 `ERROR`나 `WARNING`, combinational loop 메시지가 없는 것이다. N ≤ 8에서는 testbench가 가능한 입력 쌍을 모두 넣고, 그보다 큰 N에서는 directed vector 5개와 random vector 500개를 넣는다.
 
-@table 표 2. 기능 검증 범위. 31회 실행이 모두 통과했다.
+@table 표 2. 기능 검증 범위. 34회 실행이 모두 통과했다.
 | 회로 | 실행한 N | 입력 쌍 전수 검사 |
-| `booth_naive` | 2, 4, 6, 8, 10, 12, 14, 16 | N ≤ 8 |
-| `booth` | 2, 4, 6, 8, 10, 12, 14, 16 | N ≤ 8 |
-| `booth8` | 4, 5, 6, … , 16 | N ≤ 8 |
+| `booth_naive` | 2, 4, 6, 8, 10, 12, 14, 16, 32 | N ≤ 8 |
+| `booth` | 2, 4, 6, 8, 10, 12, 14, 16, 32 | N ≤ 8 |
+| `booth8` | 4, 5, 6, … , 16, 32 | N ≤ 8 |
 | `array` | 8, 16 | N = 8 |
 
-평가에서 쓸 수 있는 N의 조건은 `booth_naive`와 `booth`가 짝수, `booth8`이 N ≥ 4다. 표 2는 이 조건의 N = 16까지를 모두 포함한다. `booth8`은 N mod 3에 따라 가장 높은 row에 들어가는 x의 bit 수가 달라지므로 N = 4부터 16까지 연속으로 시험했다.
+평가에서 쓸 수 있는 N의 조건은 `booth_naive`와 `booth`가 짝수, `booth8`이 N ≥ 4다. 표 2는 이 조건의 N = 16까지를 모두 포함하고, 더 큰 폭으로 N = 32를 추가했다. `booth8`은 N mod 3에 따라 가장 높은 row에 들어가는 x의 bit 수가 달라지므로 N = 4부터 16까지 연속으로 시험했다.
 
 ![`run.bat <design> <N>`의 터미널 화면. 위에서부터 N = 8의 `booth_naive`, `booth`, `booth8`, 그 아래가 N = 16이다. Critical path 목록 위까지 잘랐다.](fig/pass_part2.png|5.6)
 
@@ -116,7 +116,7 @@ Sign-extension trick을 써도 두 회로의 static delay는 N = 8과 16에서 �
 
 `booth8`의 critical path는 encoder가 아니라 3Y adder를 지난다. N = 16에서 y_1이 `ks`(폭 17)의 carry chain을 지나 3Y_16에 도착하는 데 76.67 τ가 걸린다. 이후 selector에서 23.33 τ, tree 3 level에서 57.33 τ, final adder에서 61 τ를 쓴다. Encoder 출력 하나가 selector 18개를 구동하는 부하도 있지만 3Y adder보다 먼저 끝난다.
 
-Radix-8이 쓸 만한지는 비교 대상에 따라 다르다. Radix-4 Booth와 비교하면 delay, area, energy를 모두 줄이므로 쓸 만하다. `array`와 비교하면 N = 16에서 area는 14% 작지만 delay는 15% 길고 energy는 45% 많다. 7절의 개선안을 적용한 radix-4 Booth는 N = 16에서 181.67 τ로 `booth8`보다 빠르다. 그래서 delay보다 area를 줄이는 것이 목표일 때 radix-8을 고를 이유가 있다. N이 커지면 row 수의 차이(N/2 + 1 대 ⌈(N + 1)/3⌉)가 벌어지고 3Y adder의 delay는 log N에 비례해 늘어나므로 radix-8에 유리해진다. N ≥ 32에서는 측정하지 않았다.
+Radix-8이 쓸 만한지는 비교 대상에 따라 다르다. Radix-4 Booth와 비교하면 delay, area, energy를 모두 줄이므로 쓸 만하다. `array`와 비교하면 N = 16에서 area는 14% 작지만 delay는 15% 길고 energy는 45% 많다. 7절의 개선안을 적용한 radix-4 Booth는 N = 16에서 181.67 τ로 `booth8`보다 빠르다. 그래서 delay보다 area를 줄이는 것이 목표일 때 radix-8을 고를 이유가 있다. N이 커지면 row 수의 차이(N/2 + 1 대 ⌈(N + 1)/3⌉)가 벌어지고 3Y adder의 delay는 log N에 비례해 늘어나므로 radix-8에 유리해진다. N = 32에서 `booth8`은 `booth`보다 static delay가 307.33 τ 대 350.33 τ로 12%, area가 75531 대 82059로 8%, energy가 21% 작아 N = 16보다 차이가 커졌다. N = 32의 `array`는 측정하지 않았다.
 
 ## 7. `booth`의 critical path
 
@@ -160,4 +160,4 @@ Cell은 모두 unit size라 fanout이 큰 node를 크기로 해결할 수 없다
 
 ## 9. 정리
 
-세 회로는 N ≤ 8의 전수 검사를 포함해 평가 조건의 N = 16까지 모두 통과했다. 이 모델에서 radix-4 Booth는 row와 tree level을 줄였지만 encoder의 fanout 때문에 `array`보다 느렸다. Sign-extension trick은 delay를 유지한 채 N = 16에서 area를 11.6% 줄였다. Radix-8은 radix-4보다 delay, area, energy가 모두 작았다. 대신 3Y adder가 critical path를 결정했다. `booth`의 encoder를 selector 3개마다 복제하면 N = 16에서 181.67 τ가 되어 `array`보다 빠르고 작아졌다. 손계산은 로그의 encoder delay 75.67 τ와 개선 폭 64 τ를 재현했다.
+세 회로는 N ≤ 8의 전수 검사를 포함해 평가 조건의 N = 16까지, 그리고 N = 32에서 모두 통과했다. 이 모델에서 radix-4 Booth는 row와 tree level을 줄였지만 encoder의 fanout 때문에 `array`보다 느렸다. Sign-extension trick은 delay를 유지한 채 N = 16에서 area를 11.6% 줄였다. Radix-8은 radix-4보다 delay, area, energy가 모두 작았다. 대신 3Y adder가 critical path를 결정했다. `booth`의 encoder를 selector 3개마다 복제하면 N = 16에서 181.67 τ가 되어 `array`보다 빠르고 작아졌다. 손계산은 로그의 encoder delay 75.67 τ와 개선 폭 64 τ를 재현했다.
