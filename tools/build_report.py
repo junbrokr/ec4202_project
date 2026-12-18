@@ -1,6 +1,6 @@
 # Build report/<name>.docx from the small markdown dialect in report/part1_report_<lang>.md,
 # styled like a LaTeX article (serif, centered title, numbered sections, booktabs tables, italic math).
-#   #, ##, ###   title / headings      @meta a | b | c   lines under the title
+#   #, ##, ###   title (" | " breaks the line) / headings      @meta a | b | c   lines under the title
 #   ![cap](path|width_in)              figure + numbered caption
 #   @table cap + "| ..." rows          table (first row = header)
 #   @csv N cap                         results table from results/part1.csv
@@ -164,7 +164,9 @@ while i < len(lines):
     elif ln.startswith("# "):
         p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_before = Pt(36); p.paragraph_format.space_after = Pt(18)
-        r = p.add_run(ln[2:]); r.font.size = Pt(17)
+        for k, part in enumerate(ln[2:].split(" | ")):  # " | " in the title = line break
+            if k: r.add_break()
+            r = p.add_run(part); r.font.size = Pt(17)
     elif ln.startswith("@meta"):
         for k, item in enumerate(ln[6:].split(" | ") + [datetime.date.today().strftime("%B %-d, %Y" if os.name != "nt" else "%B %#d, %Y")]):
             p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER

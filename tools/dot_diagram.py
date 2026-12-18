@@ -45,7 +45,7 @@ def main(out, N=8):
     for k, t in lab:
         ax.plot([], [], ls="none", label=t, **style[k])
     ax.plot([], [], ls="none", marker="$1$", color="#b91c1c", ms=9, label="constant 1")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=3, fontsize=7.5, frameon=False)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.04), ncol=2, fontsize=7.5, frameon=False, columnspacing=2.5, handletextpad=0.6, labelspacing=1.0, markerscale=0.7)
     ax.set_xlim(-4.2, W - 0.4); ax.set_ylim(-len(rows) + 0.4, 1.3); ax.axis("off")
     fig.tight_layout(); fig.savefig(out, bbox_inches="tight"); plt.close(fig)
     print(out)

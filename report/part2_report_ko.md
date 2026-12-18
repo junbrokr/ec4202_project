@@ -1,4 +1,4 @@
-# EC4202 Term Project Part 2. Gate-Level Booth Multiplier 설계와 비교
+# EC4202 Term Project Part 2. | Gate-Level Booth Multiplier 설계와 비교
 
 @meta 20225077 Junhyung Park | EC4202 Digital Integrated Circuits | Part 2 보고서
 
