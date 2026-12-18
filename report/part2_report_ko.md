@@ -24,19 +24,19 @@ Row 값의 범위는 −2Y부터 2Y까지라 N + 2 bit two's complement로 표�
 
 ### 2.3 Sign-extension trick과 `booth`
 
-부호 bit의 weight를 q라 하면 −s · 2^q = s̄ · 2^q − 2^q다. 각 row에서 부호 자리에 s̄를 두고, 상수 −2^q를 모두 더해 미리 계산한다. Row 0의 부호 자리는 q_0 = N + 1이고 row i의 부호 자리는 q_i = q_0 + 2i다. 상수를 정리하면 row 0에는 weight q_0, q_0 + 1, q_0 + 2에 s, s, s̄를 두고, row i > 0에는 weight q_i, q_i + 1에 s̄와 1을 둔다. 2N 이상의 bit는 버린다. 강의 15의 슬라이드 29, 30의 배치와 같다.
+부호 bit의 weight를 q라 하면 −s · 2^q = s̄ · 2^q − 2^q다. 각 row에서 부호 자리에 s̄를 두고, 상수 −2^q를 모두 더해 미리 계산한다. Row 0의 부호 자리는 q_0 = N + 1이고 row i의 부호 자리는 q_i = q_0 + 2i다. 상수를 정리하면 row 0에는 weight q_0, q_0 + 1, q_0 + 2에 s, s, s̄를 두고, row i > 0에는 weight q_i, q_i + 1에 s̄와 1을 둔다. 2N 이상의 bit는 버린다. 강의자료 Lecture 14(Datapath)의 slide 32, 33과 같은 배치다. 프로젝트 가이드는 이 슬라이드를 lecture 15, slide 29–30으로 표기한다.
 
 `booth`는 `booth_naive`와 encoder, selector, row 수가 같고 부호 자리의 연결만 다르다. s̄를 만드는 `INV`가 row마다 하나 추가되지만 부호 복사 대신 상수 1과 빈 자리가 들어가 `pp_reduce`의 full adder 일부가 constant propagation으로 줄어든다.
 
 ## 3. Radix-8 Booth 설계 (`booth8`)
 
-그림 1은 `booth8`의 전체 구조다. x는 row마다 하나씩 둔 encoder로 들어가 선택 신호를 만든다. y는 wire shift로 Y, 2Y, 4Y가 되고, 3Y만 adder 하나로 따로 만든다. Selector는 bit마다 다섯 값 중 하나를 골라 NEG를 적용한다. Row 단계에서는 앞 row의 NEG와 부호 bit를 붙인다. 이렇게 만든 R개 row를 kit의 `pp_reduce`가 더한다. 빨간 선은 N = 16에서 critical path가 지나는 경로다(6.3절). 각 블록은 3.1절부터 차례로 설명한다.
+그림 1은 `booth8`의 전체 구조다. x는 row마다 하나씩 둔 encoder로 들어가 선택 신호를 만든다. y는 wire shift로 Y, 2Y, 4Y가 되고, 3Y만 adder 하나로 따로 만든다. Selector는 bit마다 다섯 값 중 하나를 골라 NEG를 적용한다. Row 단계에서는 앞 row의 NEG와 부호 bit를 붙인다. 이렇게 만든 R개 row를 kit의 `pp_reduce`가 더한다. 빨간 선은 N = 16에서 static timing의 critical path다(6.3절). 각 블록은 3.1절부터 차례로 설명한다.
 
 ### 3.1 Digit과 row 수
 
 Row i는 x의 4 bit (x_3, x_2, x_1, x_0) = (x_{3i+2}, x_{3i+1}, x_{3i}, x_{3i−1})를 보고 digit d = −4x_3 + 2x_2 + x_1 + x_0을 정한다. d는 {0, ±1, ±2, ±3, ±4} 중 하나이고 row 간격은 3 bit다. x는 unsigned이므로 가장 높은 row의 x_3가 항상 0이어야 마지막 digit이 음수가 되지 않는다. 그래서 row 수를 R = ⌈(N + 1)/3⌉로 정하고 x의 N 이상 bit를 0으로 채웠다. 이 R에서는 3R − 1 ≥ N이 성립해 가장 높은 row의 NEG가 상수 0이다. NEG를 받을 row를 따로 둘 필요가 없다. N = 8에서 R = 3, N = 16에서 R = 6이다. 같은 폭에서 radix-4 Booth는 5개와 9개, array는 8개와 16개를 쓴다.
 
-![`booth8`의 block diagram. Encoder와 selector는 강의자료의 Booth hardware 그림과 같은 형식으로 그렸다. 빨간 선은 N = 16의 critical path다.](fig/booth8_block.png|5.6)
+![`booth8`의 block diagram. Encoder와 selector는 강의자료의 Booth hardware 그림과 같은 형식으로 그렸다. 빨간 선은 N = 16의 static timing critical path다.](fig/booth8_block.png|5.6)
 
 ### 3.2 Encoder
 
@@ -96,7 +96,7 @@ Row i의 pp_j는 weight 3i + j에 놓이고, row i − 1의 NEG는 weight 3i −
 
 ![N = 8, 16의 area와 static delay. 점선은 7절의 개선안이다.](../results/delay_area_part2.png|6.0)
 
-표 3의 level은 carry-save tree의 level 수다. Static delay는 netlist 구조의 최장 경로이고 sim delay는 testbench가 관측한 최대값이다. `booth8`의 N = 16에서 두 값의 차이가 21 τ로 가장 크다. 차이의 일부는 static timing이 고른 경로가 false path라서 생긴다. 이 경로는 3Y adder의 bit 1에서 p_1이 첫 black cell의 P_1 · G_0 항으로 들어간다. 3Y adder는 b_0 = 0, c_in = 0이므로 G_0 = 0이고, 이 항은 어떤 입력에서도 출력을 바꾸지 못한다. Static timing은 경로를 활성화하는 입력이 있는지 확인하지 않으므로 이 경로를 최장 경로로 보고했다. 3Y의 bit 0은 carry 없이 y_0이므로 3Y >> 1 = (Y >> 1) + Y를 N bit `ks`로 계산하면 이 bit가 사라진다. 이렇게 바꾼 실험 회로(`report/exp/booth8_tp_mult.v`)의 static delay는 N = 16에서 210.33 τ, N = 8에서 142.33 τ였고, N = 16의 sim delay는 197.33 τ로 그대로였다. False path를 없앤 구조에서 static delay가 8 τ 줄었다. 다만 실험 회로는 3Y adder의 폭과 load가 다르고 최장 경로의 끝도 p_17에서 p_30으로 바뀌므로, 8 τ 전부를 false path의 몫으로 단정하지는 않는다. 남은 13 τ는 random vector 500개가 최장 경로를 활성화하지 못했거나 다른 false path가 남아 있어서 생긴다. 이 실험으로는 둘을 구분하지 못했다. 나머지 경우의 차이는 7.33 τ 이하다.
+표 3의 level은 carry-save tree의 level 수다. Static delay는 netlist 구조의 최장 경로이고 sim delay는 testbench가 관측한 최대값이다. `booth8`의 N = 16에서 두 값의 차이가 21 τ로 가장 크다. Static timing이 고른 최장 경로는 false path로 시작한다. 이 경로는 3Y adder의 bit 1에서 p_1이 첫 black cell의 P_1 · G_0 항으로 들어간다. 3Y adder는 b_0 = 0, c_in = 0이므로 G_0 = 0이고, 이 항은 어떤 입력에서도 출력을 바꾸지 못한다. Static timing은 경로를 활성화하는 입력이 있는지 확인하지 않으므로 이 경로를 최장 경로로 보고했다. 3Y의 bit 0은 carry 없이 y_0이므로 3Y >> 1 = (Y >> 1) + Y를 N bit `ks`로 계산하면 이 bit가 사라진다. 이렇게 바꾼 실험 회로(`report/exp/booth8_tp_mult.v`)의 static delay는 N = 16에서 210.33 τ, N = 8에서 142.33 τ였고, N = 16의 sim delay는 197.33 τ로 그대로였다. False path를 없앤 구조에서 static delay가 8 τ 줄었다. 다만 실험 회로는 3Y adder의 폭과 load가 다르고 최장 경로의 끝도 p_17에서 p_30으로 바뀌므로, 8 τ 전부를 false path의 몫으로 단정하지는 않는다. 남은 13 τ는 random vector 500개가 최장 경로를 활성화하지 못했거나 다른 false path가 남아 있어서 생긴다. 이 실험으로는 둘을 구분하지 못했다. 나머지 경우의 차이는 7.33 τ 이하다.
 
 ## 6. 단계별 분석
 
@@ -120,11 +120,11 @@ Sign-extension trick을 써도 두 회로의 static delay는 N = 8과 16에서 �
 
 `booth8`의 critical path는 encoder가 아니라 3Y adder를 지난다. N = 16의 static timing 로그에서는 y_1이 `ks`(폭 17)의 carry chain을 지나 3Y_16에 도착하는 데 76.67 τ가 걸린다. 이 경로의 첫 구간은 5절의 false path이고, false path를 없앤 실험 회로에서는 3Y가 65 τ에 도착한다. 기존 회로는 이후 selector에서 23.33 τ, tree 3 level에서 57.33 τ, final adder에서 61 τ를 쓴다. Encoder 출력 하나가 selector 18개를 구동하는 부하도 있지만 3Y adder보다 먼저 끝난다.
 
-Radix-8이 쓸 만한지는 비교 대상에 따라 다르다. Radix-4 Booth와 비교하면 delay, area, energy를 모두 줄이므로 쓸 만하다. `array`와 비교하면 N = 16에서 area는 14% 작지만 delay는 15% 길고 energy는 45% 많다. 7절의 개선안을 적용한 radix-4 Booth는 N = 16에서 181.67 τ로 `booth8`보다 빠르다. 그래서 delay보다 area를 줄이는 것이 목표일 때 radix-8을 고를 이유가 있다. N이 커지면 row 수의 차이(N/2 + 1 대 ⌈(N + 1)/3⌉)가 벌어지고 3Y adder의 delay는 log N에 비례해 늘어나므로 radix-8에 유리해진다. N = 32에서 `booth8`은 `booth`보다 static delay가 307.33 τ 대 350.33 τ로 12%, area가 75531 대 82059로 8%, energy가 21% 작아 N = 16보다 차이가 커졌다. N = 32의 `array`는 측정하지 않았다.
+Radix-8이 쓸 만한지는 비교 대상에 따라 다르다. Radix-4 Booth와 비교하면 delay, area, energy를 모두 줄이므로 쓸 만하다. `array`와 비교하면 N = 16에서 area는 14% 작지만 delay는 15% 길고 energy는 45% 많다. 7절의 개선안을 적용한 radix-4 Booth는 N = 16에서 181.67 τ로 `booth8`보다 빠르다. 그래서 delay보다 area를 줄이는 것이 목표일 때 radix-8을 고를 이유가 있다. N이 커지면 row 수의 차이(N/2 + 1 대 ⌈(N + 1)/3⌉)가 벌어지고, 3Y adder의 logic depth는 log N으로만 늘어난다. 다만 delay에는 fanout과 load도 들어가고 CSA level 수의 차이가 계속 커진다는 보장은 없으므로, 이 경향은 측정한 범위에서만 확인했다. N = 32에서 `booth8`은 `booth`보다 static delay가 307.33 τ 대 350.33 τ로 12%, area가 75531 대 82059로 8%, energy가 21% 작아 N = 16보다 차이가 커졌다. N = 32의 `array`는 측정하지 않았다.
 
 ## 7. `booth`의 critical path
 
-### 7.1 무엇이 경로를 막는가
+### 7.1 Critical path의 지연 원인
 
 N = 16에서 `booth`의 critical path는 입력 x_2에서 출발해 row 1의 encoder와 weight 11의 selector를 지난다. 이후 carry-save tree 4 level과 32-bit `ks`를 거쳐 p_28에 도착한다. 표 4는 로그의 각 구간을 logical effort로 다시 계산한 결과다.
 
@@ -144,7 +144,7 @@ SINGLE을 만드는 `XOR2`는 row 1의 selector 17개(j = 0 … 16)의 `AOI22` �
 
 Encoder를 selector G개마다 하나씩 복제하면 SINGLE의 load가 6G + 5, DOUBLE의 load가 6G로 줄어든다. 복제는 encoder 입력인 x의 pin에 부하를 더한다. 하지만 이 모델에서 입력 pin은 load와 관계없이 delay가 0이다. 복제 구조를 `report/exp/booth_fast_mult.v`에 따로 만들어 G를 바꿔 가며 측정했다. 이 파일은 실험용이라 제출하는 `src`에는 넣지 않았다.
 
-@table 표 5. Encoder 복제 개수에 따른 `booth`의 변화(N = 16). G = 17은 원래의 `booth`와 같다.
+@table 표 5. Encoder 하나가 맡는 selector 수 G에 따른 `booth`의 변화(N = 16). G = 17은 원래의 `booth`와 같다.
 | G | static delay (τ) | cells | area | energy | 전이/cell |
 | 17 (`booth`) | 237.67 | 1440 | 22605 | 21516.8 | 1.53 |
 | 5 | 189.67 | 1509 | 23925 | 18175.6 | 1.21 |
@@ -152,9 +152,9 @@ Encoder를 selector G개마다 하나씩 복제하면 SINGLE의 load가 6G + 5, 
 | 2 | 177.67 | 1624 | 26125 | 16176.9 | 1.01 |
 | 1 | 173.67 | 1808 | 29645 | 16207.5 | 0.93 |
 
-G = 1이면 SINGLE과 DOUBLE의 delay가 (11/3 + 4) + (6/3 + 2) = 11.67 τ로 줄어 75.67 τ보다 64 τ 짧아진다. 측정한 173.67 τ는 237.67 τ에서 정확히 64 τ를 뺀 값이다. G = 3은 area 9.7%를 더 써서 delay를 24% 줄였다. 이때 area 24805와 delay 181.67 τ는 둘 다 `array`의 25521과 190.33 τ보다 작다. Energy도 22% 줄었다. Encoder 출력이 일찍 확정돼 selector의 glitch가 줄었기 때문에 전이/cell이 1.53에서 1.08로 내려갔다. N = 8에서도 G = 1은 177 τ를 145 τ로 줄였다.
+G = 1이면 SINGLE과 DOUBLE의 delay가 (11/3 + 4) + (6/3 + 2) = 11.67 τ로 줄어 75.67 τ보다 64 τ 짧아진다. 측정한 173.67 τ는 237.67 τ에서 정확히 64 τ를 뺀 값이다. G = 3은 area 9.7%를 더 써서 delay를 24% 줄였다. 이때 area 24805와 delay 181.67 τ는 둘 다 `array`의 25521과 190.33 τ보다 작다. Energy는 원래 `booth`보다 22% 줄었고 전이/cell은 1.53에서 1.08로 내려갔다. Encoder 출력이 일찍 확정돼 selector의 glitch가 줄어든 결과로 본다. Glitch만 따로 세지는 않았다. N = 8에서도 G = 1은 177 τ를 145 τ로 줄였다.
 
-큰 encoder cell이나 `INV` buffer tree로 fanout을 나눌 수도 있지만 이 cell library에는 크기 조절이 없다. Encoder를 거치지 않는 마지막 row(x_{N−1} · y)는 일찍 도착하므로, 이 row를 tree의 늦은 level에 넣으면 경로 일부를 숨길 수 있다. 다만 `pp_reduce`는 row 순서대로 3개씩 묶으므로 이 방법은 row 순서를 바꾸는 정도로만 적용할 수 있다. 이 두 방법은 측정하지 않았다.
+큰 encoder cell이나 `INV` buffer tree로 fanout을 나눌 수도 있지만 이 cell library에는 크기 조절이 없다. Encoder를 거치지 않는 마지막 row(x_{N−1} · y)는 일찍 도착한다. 이 row를 tree의 앞 level에서 먼저 처리하고, encoder를 거쳐 늦게 도착하는 row가 CSA level을 적게 거치도록 배치하면 경로 일부를 숨길 수 있다. 다만 `pp_reduce`는 row 순서대로 3개씩 묶으므로 이 방법은 row 순서를 바꾸는 정도로만 적용할 수 있다. 이 두 방법은 측정하지 않았다.
 
 ## 8. 모델의 한계
 

@@ -50,7 +50,7 @@ def main(out):
     block(ax, 11.4, 9.6, 3.9, 1.5, "3Y = Y + 2Y (ks)")
     lab(ax, 10.6, 11.45, r"0, $Y_{N-1:0}$", ha="center", va="bottom")
     wire(ax, [10.6, 10.6], [11.4, 8.8]); wire(ax, [10.6, 11.4], [10.35, 10.35], color=RED, lw=1.4)
-    wire(ax, [13.6, 13.6], [9.6, 8.8], color=RED, lw=1.4); lab(ax, 13.75, 8.9, r"$3Y_{N+1:0}$", size=8.5, color=RED)
+    wire(ax, [13.6, 13.6], [9.6, 8.8], color=RED, lw=1.4); lab(ax, 13.45, 8.9, r"$3Y_{N+1:0}$", ha="right", size=8.5, color=RED)
     # Booth selector, one per bit
     block(ax, 9.8, 2.0, 4.6, 6.8, "Booth Selector",
           ["", "<<1, <<2 → 2Y, 4Y", "", "2 AOI22", "+ NAND2", "+ XOR2 (⊕ NEG)", "", "j = 0 … N+1"])
@@ -60,11 +60,11 @@ def main(out):
     wire(ax, [9.2, 9.2, 15.0, 15.0, 15.4], [3.8, 0.0, 0.0, 3.6, 3.6])
     # Row assembly (bottom right) feeds pp_reduce (top right)
     block(ax, 15.4, 0.6, 5.2, 4.8, "Row assembly",
-          ["R = ⌈(N+1)/3⌉ rows", "PP at weight 3i", r"$\mathrm{NEG}_{i-1}$ at 3i − 3", "sign: s̄ s s s / 1 1 s̄"])
+          ["R = ⌈(N+1)/3⌉ rows", "PP at weight 3i", r"$\mathrm{NEG}_i$ → row i+1", "at weight 3i", "sign: s̄ s s s / 1 1 s̄"])
     block(ax, 15.4, 6.2, 5.2, 3.4, "pp_reduce (given)", ["3:2 CSA tree", "+ ks, width 2N"], given=True)
     wire(ax, [18.0, 18.0], [5.4, 6.2], color=RED, lw=1.4)
     wire(ax, [18.0, 18.0], [9.6, 10.4], color=RED, lw=1.4); lab(ax, 18.15, 10.1, r"$P_{2N-1:0}$", size=9)
-    lab(ax, 10.5, -0.35, "red: critical path at N = 16 (Y → 3Y → THREE selector → CSA tree → ks)",
+    lab(ax, 10.5, -0.35, "red: static timing critical path at N = 16 (Y → 3Y → THREE selector → CSA tree → ks)",
         ha="center", va="top", size=8, color=RED)
     fig.savefig(out, bbox_inches="tight"); plt.close(fig)
     print(out)
