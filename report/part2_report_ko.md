@@ -30,9 +30,13 @@ Row 값의 범위는 −2Y부터 2Y까지라 N + 2 bit two's complement로 표�
 
 ## 3. Radix-8 Booth 설계 (`booth8`)
 
+그림 1은 `booth8`의 전체 구조다. x는 row마다 하나씩 둔 encoder로 들어가 선택 신호를 만든다. y는 wire shift로 Y, 2Y, 4Y가 되고, 3Y만 adder 하나로 따로 만든다. Selector는 bit마다 다섯 값 중 하나를 골라 NEG를 적용한다. Row 단계에서는 앞 row의 NEG와 부호 bit를 붙인다. 이렇게 만든 R개 row를 kit의 `pp_reduce`가 더한다. 빨간 선은 N = 16에서 critical path가 지나는 블록이다(6.3절). 각 블록은 3.1절부터 차례로 설명한다.
+
 ### 3.1 Digit과 row 수
 
 Row i는 x의 4 bit (x_3, x_2, x_1, x_0) = (x_{3i+2}, x_{3i+1}, x_{3i}, x_{3i−1})를 보고 digit d = −4x_3 + 2x_2 + x_1 + x_0을 정한다. d는 {0, ±1, ±2, ±3, ±4} 중 하나이고 row 간격은 3 bit다. x는 unsigned이므로 가장 높은 row의 x_3가 항상 0이어야 마지막 digit이 음수가 되지 않는다. 그래서 row 수를 R = ⌈(N + 1)/3⌉로 정하고 x의 N 이상 bit를 0으로 채웠다. 이 R에서는 3R − 1 ≥ N이 성립해 가장 높은 row의 NEG가 상수 0이다. NEG를 받을 row를 따로 둘 필요가 없다. N = 8에서 R = 3, N = 16에서 R = 6이다. 같은 폭에서 radix-4 Booth는 5개와 9개, array는 8개와 16개를 쓴다.
+
+![`booth8`의 block diagram. 빨간 테두리와 선은 critical path가 지나는 블록이다.](fig/booth8_block.png|5.6)
 
 ### 3.2 Encoder
 
@@ -44,9 +48,9 @@ a = x_2 XOR x_3, b = x_1 XOR x_3, c = x_0 XOR x_3으로 두면 digit의 크기�
 | TWO | d = ±2 | ¬e · (x_2 XOR x_1) | `NOR2`(e, ¬(x_2 XOR x_1)) |
 | THREE | d = ±3 | a · e | `NOR2`(¬a, ¬e) |
 | FOUR | d = ±4 | ¬e · a · ¬(x_2 XOR x_1) | `NOR3`(e, ¬a, x_2 XOR x_1) |
-| NEG | d < 0 | x_3 | 입력 pin |
+| NEG | x_3 = 1 | x_3 | 입력 pin |
 
-TWO의 식은 e = 0일 때 b = c이므로 |d| = 2a + 2b에서 a와 b 중 하나만 1인 경우다. a XOR b = x_2 XOR x_1이라 x_3가 식에서 빠진다. FOUR는 a = b = 1인 경우이고, 이때 x_2와 x_1은 모두 x_3의 반대값이라 서로 같다. Encoder는 row마다 `XOR2` 3개, `XNOR2` 3개, `NOR2` 3개, `NOR3` 1개를 쓴다. 0000과 1111은 모든 선택 신호가 0이다. 1111은 NEG = 1이므로 row가 전부 1이 되고 다음 row에서 1을 더해 0이 된다.
+TWO의 식은 e = 0일 때 b = c이므로 |d| = 2a + 2b에서 a와 b 중 하나만 1인 경우다. a XOR b = x_2 XOR x_1이라 x_3가 식에서 빠진다. FOUR는 a = b = 1인 경우이고, 이때 x_2와 x_1은 모두 x_3의 반대값이라 서로 같다. Encoder는 row마다 `XOR2` 3개, `XNOR2` 3개, `NOR2` 3개, `NOR3` 1개를 쓴다. 0000과 1111은 ONE, TWO, THREE, FOUR가 모두 0이다. 1111은 d = 0이지만 NEG = 1이므로 row가 전부 1이 되고, 다음 row에서 1을 더해 0이 된다. 그래서 NEG의 조건은 d < 0이 아니라 x_3 = 1이다.
 
 ### 3.3 3Y와 selector
 
@@ -60,7 +64,7 @@ Row i의 pp_j는 weight 3i + j에 놓이고, row i − 1의 NEG는 weight 3i −
 
 ![N = 8의 `booth8` partial-product row. 오른쪽이 weight 0이다. 검은 원은 selector 출력, 빨간 사각형은 앞 row의 NEG, 빈 원과 칠한 원은 s와 s̄, 숫자 1은 상수다.](fig/booth8_dots_N8.png|5.6)
 
-그림 1의 row 0은 selector 출력 10개(weight 0 … 9) 위에 s, s, s, s̄를 둔다. Row 1은 weight 0에 row 0의 NEG를, weight 3 … 12에 selector 출력을, 그 위에 s̄, 1, 1을 둔다. Row 2는 weight 3에 row 1의 NEG를 두고 weight 6 … 15에 selector 출력을 둔다. Row 2의 부호 자리는 weight 18이라 버려진다. 그림은 `tools/dot_diagram.py`가 `booth8_mult.v`와 같은 규칙으로 그렸다.
+그림 2의 row 0은 selector 출력 10개(weight 0 … 9) 위에 s, s, s, s̄를 둔다. Row 1은 weight 0에 row 0의 NEG를, weight 3 … 12에 selector 출력을, 그 위에 s̄, 1, 1을 둔다. Row 2는 weight 3에 row 1의 NEG를 두고 weight 6 … 15에 selector 출력을 둔다. Row 2의 부호 자리는 weight 18이라 버려진다. 그림은 `tools/dot_diagram.py`가 `booth8_mult.v`와 같은 규칙으로 그렸다.
 
 ## 4. 기능 검증
 
@@ -92,7 +96,7 @@ Row i의 pp_j는 weight 3i + j에 놓이고, row i − 1의 NEG는 weight 3i −
 
 ![N = 8, 16의 area와 static delay. 점선은 7절의 개선안이다.](../results/delay_area_part2.png|6.0)
 
-표 3의 level은 carry-save tree의 level 수다. Static delay는 netlist 구조의 최장 경로이고 sim delay는 testbench가 관측한 최대값이다. `booth8`의 N = 16에서 두 값의 차이가 21 τ로 가장 크다. Static timing의 최장 경로는 3Y adder에서 carry가 bit 1부터 16까지 전파된 뒤 row 0의 THREE selector로 들어가는 경로다(6.3절). 이 경로를 활성화하려면 carry 전파와 THREE 선택이 동시에 일어나는 입력이 필요한데, random vector 500개에는 그런 전이가 없었다. 나머지 경우의 차이는 7.33 τ 이하다.
+표 3의 level은 carry-save tree의 level 수다. Static delay는 netlist 구조의 최장 경로이고 sim delay는 testbench가 관측한 최대값이다. `booth8`의 N = 16에서 두 값의 차이가 21 τ로 가장 크다. 차이의 일부는 static timing이 고른 경로가 false path라서 생긴다. 이 경로는 3Y adder의 bit 1에서 p_1이 첫 black cell의 P_1 · G_0 항으로 들어간다. 3Y adder는 b_0 = 0, c_in = 0이므로 G_0 = 0이고, 이 항은 어떤 입력에서도 출력을 바꾸지 못한다. Static timing은 경로를 활성화하는 입력이 있는지 확인하지 않으므로 이 경로를 최장 경로로 보고했다. 3Y의 bit 0은 carry 없이 y_0이므로 3Y >> 1 = (Y >> 1) + Y를 N bit `ks`로 계산하면 이 bit가 사라진다. 이렇게 바꾼 실험 회로(`report/exp/booth8_tp_mult.v`)의 static delay는 N = 16에서 210.33 τ, N = 8에서 142.33 τ였고, N = 16의 sim delay는 197.33 τ로 그대로였다. 따라서 21 τ 중 약 8 τ는 false path 때문이다. 남은 13 τ는 3Y adder의 carry 전파와 row 0의 THREE 선택이 동시에 일어나는 입력이 random vector 500개에 없었기 때문이다. 나머지 경우의 차이는 7.33 τ 이하다.
 
 ## 6. 단계별 분석
 
@@ -114,7 +118,7 @@ Sign-extension trick을 써도 두 회로의 static delay는 N = 8과 16에서 �
 
 `booth8`은 cell 수를 빼면 radix-4 Booth보다 모든 지표에서 나았다. N = 16에서 static delay는 237.67 τ에서 218.33 τ로 8%, area는 2.5%, energy는 18% 줄었다. N = 8에서는 row가 3개라 tree level이 하나뿐이고 delay가 17% 줄어 `array`의 141.67 τ에 근접했다. Cell 수는 selector가 bit마다 `AOI22` 두 개를 쓰고 3Y adder가 추가돼 N = 16에서 1440개에서 1574개로 늘었다. 그래도 area가 줄어든 것은 row 3개가 줄면서 큰 full adder(`XOR2` 2개, `MAJI`, `INV`)가 많이 빠졌기 때문이다.
 
-`booth8`의 critical path는 encoder가 아니라 3Y adder를 지난다. N = 16에서 y_1이 `ks`(폭 17)의 carry chain을 지나 3Y_16에 도착하는 데 76.67 τ가 걸린다. 이후 selector에서 23.33 τ, tree 3 level에서 57.33 τ, final adder에서 61 τ를 쓴다. Encoder 출력 하나가 selector 18개를 구동하는 부하도 있지만 3Y adder보다 먼저 끝난다.
+`booth8`의 critical path는 encoder가 아니라 3Y adder를 지난다. N = 16의 static timing 로그에서는 y_1이 `ks`(폭 17)의 carry chain을 지나 3Y_16에 도착하는 데 76.67 τ가 걸린다. 이 경로의 첫 구간은 5절의 false path이고, false path를 없앤 실험 회로에서는 3Y가 65 τ에 도착한다. 이후 selector에서 23.33 τ, tree 3 level에서 57.33 τ, final adder에서 61 τ를 쓴다. Encoder 출력 하나가 selector 18개를 구동하는 부하도 있지만 3Y adder보다 먼저 끝난다.
 
 Radix-8이 쓸 만한지는 비교 대상에 따라 다르다. Radix-4 Booth와 비교하면 delay, area, energy를 모두 줄이므로 쓸 만하다. `array`와 비교하면 N = 16에서 area는 14% 작지만 delay는 15% 길고 energy는 45% 많다. 7절의 개선안을 적용한 radix-4 Booth는 N = 16에서 181.67 τ로 `booth8`보다 빠르다. 그래서 delay보다 area를 줄이는 것이 목표일 때 radix-8을 고를 이유가 있다. N이 커지면 row 수의 차이(N/2 + 1 대 ⌈(N + 1)/3⌉)가 벌어지고 3Y adder의 delay는 log N에 비례해 늘어나므로 radix-8에 유리해진다. N = 32에서 `booth8`은 `booth`보다 static delay가 307.33 τ 대 350.33 τ로 12%, area가 75531 대 82059로 8%, energy가 21% 작아 N = 16보다 차이가 커졌다. N = 32의 `array`는 측정하지 않았다.
 
@@ -156,7 +160,7 @@ G = 1이면 SINGLE과 DOUBLE의 delay가 (11/3 + 4) + (6/3 + 2) = 11.67 τ로 �
 
 이 모델에서 입력 pin은 load와 관계없이 delay가 0이다. `array`는 x_i와 y_j를 각각 N개의 `NAND2`에 연결하는데 이 fanout 비용이 계산에 들어가지 않는다. `booth8`의 N = 16 경로에서도 y_1 pin의 load가 134이지만 delay는 0이다. 실제 chip에서는 입력 driver가 이 부하를 구동해야 하므로 `array`의 delay가 더 길어지고 encoder 복제의 비용도 커진다.
 
-Cell은 모두 unit size라 fanout이 큰 node를 크기로 해결할 수 없다. 7절의 encoder 문제는 이 제약에서 커진 면이 있다. 배선 capacitance도 계산하지 않는다. Booth의 encoder 출력은 한 row 전체에 걸친 긴 배선을 구동하므로 실제로는 부하가 더 크다. Energy는 switching 성분만 계산하며 glitch는 transition 수에 포함한다. Short-circuit current와 leakage는 빠져 있다. Static timing은 경로를 활성화하는 입력이 있는지 확인하지 않으므로, `booth8`처럼 random vector로 도달하기 어려운 경로도 최장 경로로 보고한다.
+Cell은 모두 unit size라 fanout이 큰 node를 크기로 해결할 수 없다. 7절의 encoder 문제는 이 제약에서 커진 면이 있다. 배선 capacitance도 계산하지 않는다. Booth의 encoder 출력은 한 row 전체에 걸친 긴 배선을 구동하므로 실제로는 부하가 더 크다. Energy는 switching 성분만 계산하며 glitch는 transition 수에 포함한다. Short-circuit current와 leakage는 빠져 있다. Static timing은 경로를 활성화하는 입력이 있는지 확인하지 않는다. 그래서 `booth8`에서는 어떤 입력으로도 활성화되지 않는 false path를 최장 경로로 보고했다(5절).
 
 ## 9. 정리
 
