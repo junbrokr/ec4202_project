@@ -30,13 +30,13 @@ Row 값의 범위는 −2Y부터 2Y까지라 N + 2 bit two's complement로 표�
 
 ## 3. Radix-8 Booth 설계 (`booth8`)
 
-그림 1은 `booth8`의 전체 구조다. x는 row마다 하나씩 둔 encoder로 들어가 선택 신호를 만든다. y는 wire shift로 Y, 2Y, 4Y가 되고, 3Y만 adder 하나로 따로 만든다. Selector는 bit마다 다섯 값 중 하나를 골라 NEG를 적용한다. Row 단계에서는 앞 row의 NEG와 부호 bit를 붙인다. 이렇게 만든 R개 row를 kit의 `pp_reduce`가 더한다. 빨간 선은 N = 16에서 critical path가 지나는 블록이다(6.3절). 각 블록은 3.1절부터 차례로 설명한다.
+그림 1은 `booth8`의 전체 구조다. x는 row마다 하나씩 둔 encoder로 들어가 선택 신호를 만든다. y는 wire shift로 Y, 2Y, 4Y가 되고, 3Y만 adder 하나로 따로 만든다. Selector는 bit마다 다섯 값 중 하나를 골라 NEG를 적용한다. Row 단계에서는 앞 row의 NEG와 부호 bit를 붙인다. 이렇게 만든 R개 row를 kit의 `pp_reduce`가 더한다. 빨간 선은 N = 16에서 critical path가 지나는 경로다(6.3절). 각 블록은 3.1절부터 차례로 설명한다.
 
 ### 3.1 Digit과 row 수
 
 Row i는 x의 4 bit (x_3, x_2, x_1, x_0) = (x_{3i+2}, x_{3i+1}, x_{3i}, x_{3i−1})를 보고 digit d = −4x_3 + 2x_2 + x_1 + x_0을 정한다. d는 {0, ±1, ±2, ±3, ±4} 중 하나이고 row 간격은 3 bit다. x는 unsigned이므로 가장 높은 row의 x_3가 항상 0이어야 마지막 digit이 음수가 되지 않는다. 그래서 row 수를 R = ⌈(N + 1)/3⌉로 정하고 x의 N 이상 bit를 0으로 채웠다. 이 R에서는 3R − 1 ≥ N이 성립해 가장 높은 row의 NEG가 상수 0이다. NEG를 받을 row를 따로 둘 필요가 없다. N = 8에서 R = 3, N = 16에서 R = 6이다. 같은 폭에서 radix-4 Booth는 5개와 9개, array는 8개와 16개를 쓴다.
 
-![`booth8`의 block diagram. 빨간 테두리와 선은 critical path가 지나는 블록이다.](fig/booth8_block.png|5.6)
+![`booth8`의 block diagram. Encoder와 selector는 강의자료의 Booth hardware 그림과 같은 형식으로 그렸다. 빨간 선은 N = 16의 critical path다.](fig/booth8_block.png|5.6)
 
 ### 3.2 Encoder
 
@@ -62,7 +62,7 @@ Selector는 bit마다 pp_j = (y_j · ONE + y_{j−1} · TWO + 3Y_j · THREE + y_
 
 Row i의 pp_j는 weight 3i + j에 놓이고, row i − 1의 NEG는 weight 3i − 3에 들어간다. Row 값의 크기는 4Y < 2^{N+2}이므로 부호 bit의 weight는 q_i = 3i + N + 2다. Radix-4와 같은 방법으로 −s · 2^q = s̄ · 2^q − 2^q를 쓰되, row 간격이 3 bit이므로 상수 정리 결과가 달라진다. Row i > 0에 s̄, 1, 1을 weight q_i, q_i + 1, q_i + 2에 두면 그 row는 −s · 2^{q_i} + 2^{q_{i+1}} − 2^{q_i}를 더한다. 부호가 있는 row 1부터 R − 2까지 이 항을 더하면 중간 항이 소거되고 2^{q_{R−1}} − 2^{q_1}이 남는다. q_{R−1} = N + 3R − 1 ≥ 2N이므로 첫 항은 2N bit 밖으로 버려진다. Row 0이 맡을 −s · 2^{q_0} + 2^{q_1}은 weight q_0부터 s, s, s, s̄를 둔 값과 같다. 마지막 row는 NEG가 0이라 부호 bit가 필요 없고, 같은 규칙을 적용해도 모든 bit가 2N 이상에 놓여 버려진다.
 
-![N = 8의 `booth8` partial-product row. 오른쪽이 weight 0이다. 검은 원은 selector 출력, 빨간 사각형은 앞 row의 NEG, 빈 원과 칠한 원은 s와 s̄, 숫자 1은 상수다.](fig/booth8_dots_N8.png|5.6)
+![N = 8의 `booth8` partial-product row. 오른쪽이 weight 0이다. 검은 점은 selector 출력, s와 s̄는 부호와 반전한 부호, 1은 상수다. 각 row 오른쪽에 떨어진 칸의 s는 앞 row의 NEG다. 표기는 강의자료의 sign extension 그림을 따랐다.](fig/booth8_dots_N8.png|5.6)
 
 그림 2의 row 0은 selector 출력 10개(weight 0 … 9) 위에 s, s, s, s̄를 둔다. Row 1은 weight 0에 row 0의 NEG를, weight 3 … 12에 selector 출력을, 그 위에 s̄, 1, 1을 둔다. Row 2는 weight 3에 row 1의 NEG를 두고 weight 6 … 15에 selector 출력을 둔다. Row 2의 부호 자리는 weight 18이라 버려진다. 그림은 `tools/dot_diagram.py`가 `booth8_mult.v`와 같은 규칙으로 그렸다.
 

@@ -24,30 +24,35 @@ def rows8(N):
 
 
 def main(out, N=8):
+    """Draw in the style of the lecture's sign-extension slides: dots, s / s-bar / 1 as text, a box per row,
+    the previous row's NEG (= its sign s) in a stepped cell at the row's right, PP labels in blue."""
+    plt.rcParams["font.family"] = ["Calibri", "DejaVu Sans"]
     rows, W = rows8(N), 2 * N
-    fig, ax = plt.subplots(figsize=(7.2, 0.62 * len(rows) + 1.3), dpi=200)
-    style = {"pp": dict(marker="o", color="#111827", ms=11),
-             "neg": dict(marker="s", color="#b91c1c", ms=10, mfc="#fee2e2"),
-             "s": dict(marker="o", color="#b91c1c", ms=11, mfc="white", mew=1.8),
-             "ns": dict(marker="o", color="#b91c1c", ms=11, mfc="#b91c1c")}
-    for y, r in enumerate(rows):
+    fig, ax = plt.subplots(figsize=(7.2, 0.62 * len(rows) + 0.75), dpi=220)
+    seg = lambda xs, ys: ax.plot(xs, ys, color="black", lw=0.9, solid_capstyle="butt")
+    for i, r in enumerate(rows):
+        y, t, b = -i, -i + 0.5, -i - 0.5
+        body = [W - 1 - w for w, k in r.items() if k in ("pp", "s", "ns")]
+        L, D = min(body) - 0.5, max(body) + 0.5
         for w, k in r.items():
             x = W - 1 - w
-            if k == "one":
-                ax.text(x, -y, "1", ha="center", va="center", fontsize=12, color="#b91c1c", weight="bold")
+            if k == "pp":
+                ax.plot(x, y, "o", color="black", ms=8.5)
             else:
-                ax.plot(x, -y, ls="none", **style[k])
-        ax.text(-1.3, -y, f"row {y}", ha="right", va="center", fontsize=9)
+                txt = {"s": "s", "neg": "s", "one": "1", "ns": r"$\overline{\mathrm{s}}$"}[k]
+                ax.text(x, y - (0.06 if k == "neg" else 0), txt, ha="center", va="center", fontsize=11)
+        negs = [W - 1 - w for w, k in r.items() if k == "neg"]
+        if negs:  # row outline with the NEG cell stepped off to the right, like the lecture slide
+            Nl, Nr = negs[0] - 0.5, negs[0] + 0.5
+            seg([L, Nr], [t, t]); seg([L, L], [t, b]); seg([L, D], [b, b]); seg([D, D], [t, b])
+            seg([Nl, Nl], [t, b]); seg([Nl, Nr], [b, b]); seg([Nr, Nr], [t, b])
+        else:
+            seg([L, D, D, L, L], [t, t, b, b, t])
+        ax.text(W + 0.3, y, f"$\\mathrm{{PP}}_{{{i}}}$", ha="left", va="center", fontsize=11, color="#1a9ad6")
     for w in range(W):
-        ax.text(W - 1 - w, 0.85, str(w), ha="center", fontsize=7, color="#6b7280")
-    lab = [("pp", "selected bit of 0, ±Y, ±2Y, ±3Y, ±4Y (⊕NEG)"), ("neg", "NEG of the previous row (+1 at its LSB)"),
-           ("s", "sign s"), ("ns", "inverted sign s̄")]
-    for k, t in lab:
-        ax.plot([], [], ls="none", label=t, **style[k])
-    ax.plot([], [], ls="none", marker="$1$", color="#b91c1c", ms=9, label="constant 1")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.04), ncol=2, fontsize=7.5, frameon=False, columnspacing=2.5, handletextpad=0.6, labelspacing=1.0, markerscale=0.7)
-    ax.set_xlim(-4.2, W - 0.4); ax.set_ylim(-len(rows) + 0.4, 1.3); ax.axis("off")
-    fig.tight_layout(); fig.savefig(out, bbox_inches="tight"); plt.close(fig)
+        ax.text(W - 1 - w, 0.85, str(w), ha="center", fontsize=6.5, color="#9ca3af")
+    ax.set_xlim(-2.6, W + 1.6); ax.set_ylim(-len(rows) + 0.35, 1.25); ax.set_aspect("equal"); ax.axis("off")
+    fig.savefig(out, bbox_inches="tight"); plt.close(fig)
     print(out)
 
 
