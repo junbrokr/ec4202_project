@@ -75,7 +75,7 @@ Row i의 pp_j는 weight 3i + j에 놓이고, row i − 1의 NEG는 weight 3i −
 
 평가에서 쓸 수 있는 N의 조건은 `booth_naive`와 `booth`가 짝수, `booth8`이 N ≥ 4다. 표 2는 이 조건의 N = 16까지를 모두 포함하고, 더 큰 폭으로 N = 32를 추가했다. `booth8`은 N mod 3에 따라 가장 높은 row에 들어가는 x의 bit 수가 달라지므로 N = 4부터 16까지 연속으로 시험했다.
 
-![`run.bat <design> <N>`의 터미널 화면. 위에서부터 N = 8의 `booth_naive`, `booth`, `booth8`, 그 아래가 N = 16이다. Critical path 목록 위까지 잘랐다.](fig/pass_part2.png|5.6)
+![`run.bat <design> <N>`의 터미널 화면. 왼쪽이 N = 8, 오른쪽이 N = 16이고 위에서부터 `booth_naive`, `booth`, `booth8`이다. Critical path 목록 위까지 잘랐다.](fig/pass_part2.png|5.6)
 
 ## 5. 측정 결과
 
