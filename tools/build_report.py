@@ -20,6 +20,9 @@ FIG, TAB = ("그림", "표") if ko else ("Figure", "Table")
 SERIF, EA, MONO = "Times New Roman", "바탕", "Courier New"
 
 doc = Document()
+cp, now = doc.core_properties, datetime.datetime.now(datetime.timezone.utc)  # replace python-docx default author/comment/2013 dates
+cp.author = cp.last_modified_by = "박준형"
+cp.comments, cp.title, cp.created, cp.modified, cp.revision = "", "EC4202 Term Project", now, now, 1
 sec = doc.sections[0]
 sec.page_width, sec.page_height = Inches(8.27), Inches(11.69)  # A4
 sec.left_margin = sec.right_margin = Inches(1.2)
