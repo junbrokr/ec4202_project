@@ -96,7 +96,7 @@ Row i의 pp_j는 weight 3i + j에 놓이고, row i − 1의 NEG는 weight 3i −
 
 ![N = 8, 16의 area와 static delay. 점선은 7절의 개선안이다.](../results/delay_area_part2.png|6.0)
 
-표 3의 level은 carry-save tree의 level 수다. Static delay는 netlist 구조의 최장 경로이고 sim delay는 testbench가 관측한 최대값이다. `booth8`의 N = 16에서 두 값의 차이가 21 τ로 가장 크다. 차이의 일부는 static timing이 고른 경로가 false path라서 생긴다. 이 경로는 3Y adder의 bit 1에서 p_1이 첫 black cell의 P_1 · G_0 항으로 들어간다. 3Y adder는 b_0 = 0, c_in = 0이므로 G_0 = 0이고, 이 항은 어떤 입력에서도 출력을 바꾸지 못한다. Static timing은 경로를 활성화하는 입력이 있는지 확인하지 않으므로 이 경로를 최장 경로로 보고했다. 3Y의 bit 0은 carry 없이 y_0이므로 3Y >> 1 = (Y >> 1) + Y를 N bit `ks`로 계산하면 이 bit가 사라진다. 이렇게 바꾼 실험 회로(`report/exp/booth8_tp_mult.v`)의 static delay는 N = 16에서 210.33 τ, N = 8에서 142.33 τ였고, N = 16의 sim delay는 197.33 τ로 그대로였다. 따라서 21 τ 중 약 8 τ는 false path 때문이다. 남은 13 τ는 3Y adder의 carry 전파와 row 0의 THREE 선택이 동시에 일어나는 입력이 random vector 500개에 없었기 때문이다. 나머지 경우의 차이는 7.33 τ 이하다.
+표 3의 level은 carry-save tree의 level 수다. Static delay는 netlist 구조의 최장 경로이고 sim delay는 testbench가 관측한 최대값이다. `booth8`의 N = 16에서 두 값의 차이가 21 τ로 가장 크다. 차이의 일부는 static timing이 고른 경로가 false path라서 생긴다. 이 경로는 3Y adder의 bit 1에서 p_1이 첫 black cell의 P_1 · G_0 항으로 들어간다. 3Y adder는 b_0 = 0, c_in = 0이므로 G_0 = 0이고, 이 항은 어떤 입력에서도 출력을 바꾸지 못한다. Static timing은 경로를 활성화하는 입력이 있는지 확인하지 않으므로 이 경로를 최장 경로로 보고했다. 3Y의 bit 0은 carry 없이 y_0이므로 3Y >> 1 = (Y >> 1) + Y를 N bit `ks`로 계산하면 이 bit가 사라진다. 이렇게 바꾼 실험 회로(`report/exp/booth8_tp_mult.v`)의 static delay는 N = 16에서 210.33 τ, N = 8에서 142.33 τ였고, N = 16의 sim delay는 197.33 τ로 그대로였다. False path를 없앤 구조에서 static delay가 8 τ 줄었다. 다만 실험 회로는 3Y adder의 폭과 load가 다르고 최장 경로의 끝도 p_17에서 p_30으로 바뀌므로, 8 τ 전부를 false path의 몫으로 단정하지는 않는다. 남은 13 τ는 random vector 500개가 최장 경로를 활성화하지 못했거나 다른 false path가 남아 있어서 생긴다. 이 실험으로는 둘을 구분하지 못했다. 나머지 경우의 차이는 7.33 τ 이하다.
 
 ## 6. 단계별 분석
 
@@ -118,7 +118,7 @@ Sign-extension trick을 써도 두 회로의 static delay는 N = 8과 16에서 �
 
 `booth8`은 cell 수를 빼면 radix-4 Booth보다 모든 지표에서 나았다. N = 16에서 static delay는 237.67 τ에서 218.33 τ로 8%, area는 2.5%, energy는 18% 줄었다. N = 8에서는 row가 3개라 tree level이 하나뿐이고 delay가 17% 줄어 `array`의 141.67 τ에 근접했다. Cell 수는 selector가 bit마다 `AOI22` 두 개를 쓰고 3Y adder가 추가돼 N = 16에서 1440개에서 1574개로 늘었다. 그래도 area가 줄어든 것은 row 3개가 줄면서 큰 full adder(`XOR2` 2개, `MAJI`, `INV`)가 많이 빠졌기 때문이다.
 
-`booth8`의 critical path는 encoder가 아니라 3Y adder를 지난다. N = 16의 static timing 로그에서는 y_1이 `ks`(폭 17)의 carry chain을 지나 3Y_16에 도착하는 데 76.67 τ가 걸린다. 이 경로의 첫 구간은 5절의 false path이고, false path를 없앤 실험 회로에서는 3Y가 65 τ에 도착한다. 이후 selector에서 23.33 τ, tree 3 level에서 57.33 τ, final adder에서 61 τ를 쓴다. Encoder 출력 하나가 selector 18개를 구동하는 부하도 있지만 3Y adder보다 먼저 끝난다.
+`booth8`의 critical path는 encoder가 아니라 3Y adder를 지난다. N = 16의 static timing 로그에서는 y_1이 `ks`(폭 17)의 carry chain을 지나 3Y_16에 도착하는 데 76.67 τ가 걸린다. 이 경로의 첫 구간은 5절의 false path이고, false path를 없앤 실험 회로에서는 3Y가 65 τ에 도착한다. 기존 회로는 이후 selector에서 23.33 τ, tree 3 level에서 57.33 τ, final adder에서 61 τ를 쓴다. Encoder 출력 하나가 selector 18개를 구동하는 부하도 있지만 3Y adder보다 먼저 끝난다.
 
 Radix-8이 쓸 만한지는 비교 대상에 따라 다르다. Radix-4 Booth와 비교하면 delay, area, energy를 모두 줄이므로 쓸 만하다. `array`와 비교하면 N = 16에서 area는 14% 작지만 delay는 15% 길고 energy는 45% 많다. 7절의 개선안을 적용한 radix-4 Booth는 N = 16에서 181.67 τ로 `booth8`보다 빠르다. 그래서 delay보다 area를 줄이는 것이 목표일 때 radix-8을 고를 이유가 있다. N이 커지면 row 수의 차이(N/2 + 1 대 ⌈(N + 1)/3⌉)가 벌어지고 3Y adder의 delay는 log N에 비례해 늘어나므로 radix-8에 유리해진다. N = 32에서 `booth8`은 `booth`보다 static delay가 307.33 τ 대 350.33 τ로 12%, area가 75531 대 82059로 8%, energy가 21% 작아 N = 16보다 차이가 커졌다. N = 32의 `array`는 측정하지 않았다.
 
