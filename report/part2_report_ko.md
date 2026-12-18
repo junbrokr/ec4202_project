@@ -24,7 +24,7 @@ Row 값의 범위는 −2Y부터 2Y까지라 N + 2 bit two's complement로 표�
 
 ### 2.3 Sign-extension trick과 `booth`
 
-부호 bit의 weight를 q라 하면 −s · 2^q = s̄ · 2^q − 2^q다. 각 row에서 부호 자리에 s̄를 두고, 상수 −2^q를 모두 더해 미리 계산한다. Row 0의 부호 자리는 q_0 = N + 1이고 row i의 부호 자리는 q_i = q_0 + 2i다. 상수를 정리하면 row 0에는 weight q_0, q_0 + 1, q_0 + 2에 s, s, s̄를 두고, row i > 0에는 weight q_i, q_i + 1에 s̄와 1을 둔다. 2N 이상의 bit는 버린다. 강의자료 Lecture 14(Datapath)의 slide 32, 33과 같은 배치다. 프로젝트 가이드는 이 슬라이드를 lecture 15, slide 29–30으로 표기한다.
+부호 bit의 weight를 q라 하면 −s · 2^q = s̄ · 2^q − 2^q다. 각 row에서 부호 자리에 s̄를 두고, 상수 −2^q를 모두 더해 미리 계산한다. Row 0의 부호 자리는 q_0 = N + 1이고 row i의 부호 자리는 q_i = q_0 + 2i다. 상수를 정리하면 row 0에는 weight q_0, q_0 + 1, q_0 + 2에 s, s, s̄를 두고, row i > 0에는 weight q_i, q_i + 1에 s̄와 1을 둔다. 2N 이상의 bit는 버린다. 강의자료 Lecture 14(Datapath)의 slide 32에서 유도하고 slide 33에 정리한 배치와 같다. 프로젝트 가이드는 이 슬라이드를 lecture 15, slide 29–30으로 표기한다.
 
 `booth`는 `booth_naive`와 encoder, selector, row 수가 같고 부호 자리의 연결만 다르다. s̄를 만드는 `INV`가 row마다 하나 추가되지만 부호 복사 대신 상수 1과 빈 자리가 들어가 `pp_reduce`의 full adder 일부가 constant propagation으로 줄어든다.
 
@@ -64,7 +64,7 @@ Row i의 pp_j는 weight 3i + j에 놓이고, row i − 1의 NEG는 weight 3i −
 
 ![N = 8의 `booth8` partial-product row. 오른쪽이 weight 0이다. 검은 점은 selector 출력, s와 s̄는 부호와 반전한 부호, 1은 상수다. 각 row 오른쪽에 떨어진 칸의 s는 앞 row의 NEG다. 표기는 강의자료의 sign extension 그림을 따랐다.](fig/booth8_dots_N8.png|5.6)
 
-그림 2의 row 0은 selector 출력 10개(weight 0 … 9) 위에 s, s, s, s̄를 둔다. Row 1은 weight 0에 row 0의 NEG를, weight 3 … 12에 selector 출력을, 그 위에 s̄, 1, 1을 둔다. Row 2는 weight 3에 row 1의 NEG를 두고 weight 6 … 15에 selector 출력을 둔다. Row 2의 부호 자리는 weight 18이라 버려진다. 그림은 `tools/dot_diagram.py`가 `booth8_mult.v`와 같은 규칙으로 그렸다.
+그림 2의 row 0은 selector 출력 10개(weight 0 … 9) 위에 s, s, s, s̄를 둔다. Row 1은 weight 0에 row 0의 NEG를, weight 3 … 12에 selector 출력을, 그 위에 s̄, 1, 1을 둔다. Row 2는 weight 3에 row 1의 NEG를 두고 weight 6 … 15에 selector 출력을 둔다. Row 2는 가장 높은 row라 부호 bit가 없다. 규칙대로 놓더라도 부호 자리가 weight 16이라 2N bit 밖으로 버려진다. 그림은 `tools/dot_diagram.py`가 `booth8_mult.v`와 같은 규칙으로 그렸다.
 
 ## 4. 기능 검증
 
@@ -96,7 +96,9 @@ Row i의 pp_j는 weight 3i + j에 놓이고, row i − 1의 NEG는 weight 3i −
 
 ![N = 8, 16의 area와 static delay. 점선은 7절의 개선안이다.](../results/delay_area_part2.png|6.0)
 
-표 3의 level은 carry-save tree의 level 수다. Static delay는 netlist 구조의 최장 경로이고 sim delay는 testbench가 관측한 최대값이다. `booth8`의 N = 16에서 두 값의 차이가 21 τ로 가장 크다. Static timing이 고른 최장 경로는 false path로 시작한다. 이 경로는 3Y adder의 bit 1에서 p_1이 첫 black cell의 P_1 · G_0 항으로 들어간다. 3Y adder는 b_0 = 0, c_in = 0이므로 G_0 = 0이고, 이 항은 어떤 입력에서도 출력을 바꾸지 못한다. Static timing은 경로를 활성화하는 입력이 있는지 확인하지 않으므로 이 경로를 최장 경로로 보고했다. 3Y의 bit 0은 carry 없이 y_0이므로 3Y >> 1 = (Y >> 1) + Y를 N bit `ks`로 계산하면 이 bit가 사라진다. 이렇게 바꾼 실험 회로(`report/exp/booth8_tp_mult.v`)의 static delay는 N = 16에서 210.33 τ, N = 8에서 142.33 τ였고, N = 16의 sim delay는 197.33 τ로 그대로였다. False path를 없앤 구조에서 static delay가 8 τ 줄었다. 다만 실험 회로는 3Y adder의 폭과 load가 다르고 최장 경로의 끝도 p_17에서 p_30으로 바뀌므로, 8 τ 전부를 false path의 몫으로 단정하지는 않는다. 남은 13 τ는 random vector 500개가 최장 경로를 활성화하지 못했거나 다른 false path가 남아 있어서 생긴다. 이 실험으로는 둘을 구분하지 못했다. 나머지 경우의 차이는 7.33 τ 이하다.
+표 3의 level은 carry-save tree의 level 수다. Static delay는 netlist 구조의 최장 경로이고 sim delay는 testbench가 관측한 최대값이다. `booth8`의 N = 16에서 두 값의 차이가 21 τ로 가장 크고, 나머지 경우의 차이는 7.33 τ 이하다.
+
+Static timing이 고른 최장 경로는 false path로 시작한다. 이 경로는 3Y adder의 bit 1에서 p_1이 첫 black cell의 P_1 · G_0 항으로 들어간다. 3Y adder는 b_0 = 0, c_in = 0이므로 G_0 = 0이고, 이 항은 어떤 입력에서도 출력을 바꾸지 못한다. Static timing은 경로를 활성화하는 입력이 있는지 확인하지 않으므로 이 경로를 최장 경로로 보고했다. 3Y의 bit 0은 carry 없이 y_0이므로 3Y >> 1 = (Y >> 1) + Y를 N bit `ks`로 계산하면 이 bit가 사라진다. 이렇게 바꾼 실험 회로(`report/exp/booth8_tp_mult.v`)의 static delay는 N = 16에서 210.33 τ, N = 8에서 142.33 τ였고, N = 16의 sim delay는 197.33 τ로 그대로였다. False path를 없앤 구조에서 static delay가 8 τ 줄었다. 다만 실험 회로는 3Y adder의 폭과 load가 다르고 최장 경로의 끝도 p_17에서 p_30으로 바뀌므로, 8 τ 전부를 false path의 몫으로 단정하지는 않는다. 남은 13 τ는 random vector 500개가 최장 경로를 활성화하지 못했거나 다른 false path가 남아 있어서 생긴다. 이 실험으로는 둘을 구분하지 못했다.
 
 ## 6. 단계별 분석
 
@@ -164,4 +166,4 @@ Cell은 모두 unit size라 fanout이 큰 node를 크기로 해결할 수 없다
 
 ## 9. 정리
 
-세 회로는 N ≤ 8의 전수 검사를 포함해 평가 조건의 N = 16까지, 그리고 N = 32에서 모두 통과했다. 이 모델에서 radix-4 Booth는 row와 tree level을 줄였지만 encoder의 fanout 때문에 `array`보다 느렸다. Sign-extension trick은 delay를 유지한 채 N = 16에서 area를 11.6% 줄였다. Radix-8은 radix-4보다 delay, area, energy가 모두 작았다. 대신 3Y adder가 critical path를 결정했다. `booth`의 encoder를 selector 3개마다 복제하면 N = 16에서 181.67 τ가 되어 `array`보다 빠르고 작아졌다. 손계산은 로그의 encoder delay 75.67 τ와 개선 폭 64 τ를 재현했다.
+세 회로는 N ≤ 8의 전수 검사를 포함해 평가 조건의 N = 16까지, 그리고 N = 32에서 모두 통과했다. 이 모델에서 radix-4 Booth는 row와 tree level을 줄였지만 encoder의 fanout 때문에 `array`보다 느렸다. Sign-extension trick은 delay를 유지한 채 N = 16에서 area를 11.6% 줄였다. Radix-8은 radix-4보다 delay, area, energy가 모두 작았다. 대신 3Y adder가 critical path를 결정했고, static timing이 보고한 이 경로는 false path로 시작했다. `booth`의 encoder를 selector 3개마다 복제하면 N = 16에서 181.67 τ가 되어 `array`보다 빠르고 작아졌다. 손계산은 로그의 encoder delay 75.67 τ와 개선 폭 64 τ를 재현했다.
